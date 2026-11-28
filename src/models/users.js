@@ -31,8 +31,22 @@ export const verifyPassword = async (password, passwordHash) => {
 };
 
 // Get all users without exposing password hashes.
-export const getAllUsers = async () => {
-  return User.find({})
+export const getAllUsers = async (query = "", roleName = null) => {
+  const filter = {};
+
+  if (query.trim()) {
+    filter.$text = { $search: query };
+  }
+
+  if (roleName) {
+    const roleDoc = await Role.findOne({ name: roleName }).select("_id");
+    if (!roleDoc) return [];
+
+    filter.role = roleDoc._id;
+  }
+
+
+  return User.find(filter)
     .select("-passwordHash")
     .populate("role", "name")
     .sort({ name: 1 })

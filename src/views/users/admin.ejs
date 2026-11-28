@@ -12,8 +12,21 @@
     <div id="users-message" role="status"></div>
 
     
-    <div>
+    <div id="user-list-controls">
       <div id="pagination-container">
+      </div>
+      <div id="user-search">
+        <form id="user-search-form">
+          <label for="user-search-input">Search Users:</label>
+          <input type="text" id="user-search-input" name="query" placeholder="Enter name or email"/>
+          <label for="role-filter">Role:</label>
+          <select id="role-filter" name="role-filter" >
+            <option value="none" selected>None</option>
+            <option value="customer">Customer</option>
+            <option value="admin">Admin</option>
+          </select>
+          <button type="submit">Search</button>
+        </form>
       </div>
       <div id="users-container">
         <p>Loading users...</p>
@@ -35,12 +48,12 @@
     <form class="user-form">
       <label>
         <p>Name:</p>
-        <input class="name-input" name="name" required>
+        <input data-field="name-input" class="name-input" name="name" required>
       </label>
 
-      <label>
+      <label >
         <p>Email:</p>
-        <input class="email-input" name="email" type="email" required>
+        <input data-field="email-input" class="email-input" name="email" type="email" required>
       </label>
 
       <button type="submit">Update User</button>
@@ -65,12 +78,18 @@
   const paginationContainer = document.getElementById("pagination-container");
   const paginationTemplate = document.getElementById("pagination-template");
 
+  const userSearchForm = document.getElementById("user-search-form");
+
+  const params = new URLSearchParams(window.location.search);
+  const page = params.get('page');
+
   function showMessage(text, isError = false) {
     message.textContent = text;
     message.style.color = isError ? "red" : "green";
   }
 
   async function loadUsers(queryParams = "") {
+    console.log("Loading users with query params:", queryParams);
     usersContainer.replaceChildren();
 
     const url = `/api/users${queryParams ? `?${queryParams}` : ""}`;
@@ -82,8 +101,13 @@
         throw new Error("Unable to retrieve users");
       }
 
-      const userData = await response.json();
+      if(response.status === 204) {
+        usersContainer.textContent = "No users found.";
+        return;
+      }
 
+      const userData = await response.json();
+      console.log("User data received:", userData);
       if (userData.data.length === 0) {
         usersContainer.textContent = "No users found.";
         return;
@@ -178,26 +202,59 @@
     const controls = paginationCard.querySelector(".pagination-controls");
     const pageInfo = controls.querySelector(".page-info");
 
+    
+
     pageInfo.textContent = `Page ${pagination.page} of ${pagination.totalPages}`;
 
     controls.querySelector(".prev-page-btn").disabled = !pagination.hasPrevPage;
     controls.querySelector(".next-page-btn").disabled = !pagination.hasNextPage;
 
     controls.querySelector(".prev-page-btn").addEventListener("click", async () => {
-      const queryParams = stringifyQueryParams({ page: parseInt(pagination.page) - 1 });
+      
+      const query = document.getElementById("user-search-input").value.trim();
+      const role = document.getElementById("role-filter").value;
+
+      let rawQueryParams = { page: parseInt(pagination.page) - 1 };
+      if (query) rawQueryParams.query = query;
+      if (role && role !== "none") rawQueryParams.role = role;
+      
+      const queryParams = stringifyQueryParams(rawQueryParams);
       await loadUsers(queryParams);
     });
 
     controls.querySelector(".next-page-btn").addEventListener("click", async () => {
-      const queryParams = stringifyQueryParams({ page: parseInt(pagination.page) + 1 });
+      
+      const query = document.getElementById("user-search-input").value.trim();
+      const role = document.getElementById("role-filter").value;
+
+      let rawQueryParams = { page: parseInt(pagination.page) + 1 };
+      if (query) rawQueryParams.query = query;
+      if (role && role !== "none") rawQueryParams.role = role;
+      
+      const queryParams = stringifyQueryParams(rawQueryParams);
+      
       await loadUsers(queryParams);
     });
 
     paginationContainer.appendChild(paginationCard);
   }
 
-  const params = new URLSearchParams(window.location.search);
-  const page = params.get('page');
+  userSearchForm.addEventListener("submit", async (event) => {
+    event.preventDefault();
+    const query = document.getElementById("user-search-input").value.trim();
+    const role = document.getElementById("role-filter").value;
+    
+    if(role == "none") {
+      const queryParams = stringifyQueryParams({ query, page: page ?? 1 });
+      await loadUsers(queryParams);
+    }else{
+      const queryParams = stringifyQueryParams({ query, role: role, page: page ?? 1 });
+      await loadUsers(queryParams);
+    }
+    
+  });
+
+  
 
   loadUsers(`page=${page ?? 1}`);
 </script>

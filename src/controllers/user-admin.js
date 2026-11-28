@@ -25,18 +25,18 @@ const USERS_PER_PAGE = 10;
 import mongoose from "mongoose";
 
 
-function paginateData(data, page=1, query="") {
+function paginateData(data, page=1, query="", role=null) {
   
   const totalItems = data.length;
 
   const totalPages = Math.ceil(totalItems / USERS_PER_PAGE);
 
   const hasPrevPage = page == 1 ? false : true;
-  const hasNextPage = page == totalPages ? false : true;
+  const hasNextPage = page < totalPages ? true : false;
 
   const result = {
     data: data.slice((page - 1) * USERS_PER_PAGE, page * USERS_PER_PAGE),
-    query: {search: query},
+    query: {search: query, role: role ?? "No Filter"},
     pagination: {
       page: page,
       limit: USERS_PER_PAGE,
@@ -57,13 +57,16 @@ export async function getUsers(req, res) {
   
   const page = req.query.page;
   const query = req.query.query
+  const role = req.query.role;
   
   try {
     // Administrators can see every user.
     if (req.user.role === "admin") {
-      const users = await getAllUsers(query);
+      const users = await getAllUsers(query, role ?? null);
+
+      if (!users || users.length < 1) {return res.status(204).json({message: "No users found"})};
       
-      const result = paginateData(users, page ? page : 1, query ? query : "");
+      const result = paginateData(users, page ? page : 1, query ? query : "", role ? role : null);
       
       return res.status(200).json(result);
     }
