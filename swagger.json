@@ -12,6 +12,45 @@
     }
   ],
   "paths": {
+    "/api/ticket-classes": {
+      "get": {
+        "summary": "Get ticket classes",
+        "tags": [
+          "Ticket Classes"
+        ],
+        "parameters": [
+          {
+            "in": "query",
+            "name": "day",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "enum": [
+                "monday",
+                "tuesday",
+                "wednesday",
+                "thursday",
+                "friday",
+                "saturday",
+                "sunday"
+              ]
+            },
+            "description": "Optional weekday used to filter available ticket classes"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "List of ticket classes"
+          },
+          "400": {
+            "description": "Invalid weekday"
+          },
+          "500": {
+            "description": "Failed to fetch ticket classes"
+          }
+        }
+      }
+    },
     "/api/bookings": {
       "get": {
         "summary": "Retrieve all bookings",
@@ -150,7 +189,7 @@
     },
     "/api/stations/{id}": {
       "get": {
-        "summary": "Gets a train by id",
+        "summary": "Gets a station by id",
         "parameters": [
           {
             "in": "path",
@@ -174,6 +213,116 @@
           },
           "500": {
             "description": "Internal Service Error."
+          }
+        }
+      }
+    },
+    "/api/users": {
+      "get": {
+        "summary": "Get users visible to the logged-in user",
+        "tags": [
+          "Users"
+        ],
+        "responses": {
+          "200": {
+            "description": "Users retrieved successfully"
+          },
+          "401": {
+            "description": "Authentication required"
+          },
+          "500": {
+            "description": "Server error"
+          }
+        }
+      }
+    },
+    "/api/users/{id}": {
+      "put": {
+        "summary": "Update a user",
+        "tags": [
+          "Users"
+        ],
+        "security": [
+          {
+            "cookieAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "name": {
+                    "type": "string"
+                  },
+                  "email": {
+                    "type": "string"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "User updated"
+          },
+          "400": {
+            "description": "Invalid input"
+          },
+          "401": {
+            "description": "Authentication required"
+          },
+          "403": {
+            "description": "Unauthorized"
+          },
+          "404": {
+            "description": "User not found"
+          },
+          "409": {
+            "description": "Email already in use"
+          }
+        }
+      },
+      "delete": {
+        "summary": "Delete a user",
+        "tags": [
+          "Users"
+        ],
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "User deleted"
+          },
+          "401": {
+            "description": "Authentication required"
+          },
+          "403": {
+            "description": "Unauthorized"
+          },
+          "404": {
+            "description": "User not found"
           }
         }
       }

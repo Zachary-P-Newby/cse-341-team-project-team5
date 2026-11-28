@@ -6,15 +6,66 @@ import {
   deleteUser,
 } from "../models/users.js";
 
+const USERS_PER_PAGE = 10;
+
+/*
+
+{  "data": [],  
+"query": {    "search": "wireless",    "category": "electronics"  },   
+"pagination": { 
+"page": 2,    
+"limit": 10,   
+ "totalItems": 48,    
+ "totalPages": 5,    
+ "hasNextPage": true,    
+ "hasPreviousPage": true  }}
+
+*/
+
 import mongoose from "mongoose";
+
+
+function paginateData(data, page=1, query="") {
+  
+  const totalItems = data.length;
+
+  const totalPages = Math.ceil(totalItems / USERS_PER_PAGE);
+
+  const hasPrevPage = page == 1 ? false : true;
+  const hasNextPage = page == totalPages ? false : true;
+
+  const result = {
+    data: data.slice((page - 1) * USERS_PER_PAGE, page * USERS_PER_PAGE),
+    query: {search: query},
+    pagination: {
+      page: page,
+      limit: USERS_PER_PAGE,
+      totalItems: totalItems,
+      totalPages: totalPages,
+      hasNextPage: hasNextPage,
+      hasPrevPage: hasPrevPage,
+
+    }
+  }
+
+  return result;
+}
+
 
 // GET /api/users
 export async function getUsers(req, res) {
+  
+  const page = req.query.page;
+  const query = req.query.query
+  
   try {
     // Administrators can see every user.
     if (req.user.role === "admin") {
-      const users = await getAllUsers();
-      return res.status(200).json(users);
+      const users = await getAllUsers(query);
+      
+      const result = paginateData(users, page ? page : 1, query ? query : "");
+      
+      return res.status(200).json(result);
     }
 
     // Regular users can only see their own information.
@@ -25,8 +76,9 @@ export async function getUsers(req, res) {
         message: "User not found",
       });
     }
+    const result = paginateData([user], page ? page : 1);
 
-    return res.status(200).json([user]);
+    return res.status(200).json(result);
   } catch (error) {
     console.error("Error retrieving users:", error);
 

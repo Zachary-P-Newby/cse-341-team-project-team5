@@ -23,12 +23,6 @@ const router = Router();
 router.get('/trains', trainsApi);
 
 
-router.get("/test-one", requireApiLogin, (req, res)=>{return res.json({ message: "Test successful" });});
-router.get("/test-two", requireApiLogin, requireApiRole("admin"), (req, res)=>{return res.json({ message: "Test successful" });})
-
-
-
-
 import {
   getAllTicketClasses,
   getTicketClassesForDay,
