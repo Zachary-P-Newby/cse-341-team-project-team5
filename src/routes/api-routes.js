@@ -1,5 +1,12 @@
 import { Router } from 'express';
 import { trainsApi} from './trains.js';
+
+import {
+  getUsers,
+  updateUserById,
+  deleteUserById,
+} from "../controllers/user-admin.js";
+
 import { requireApiLogin, requireApiRole } from '../middleware/auth.js';
 import { 
     getAllBookings,
@@ -82,6 +89,86 @@ router.get("/ticket-classes", (req, res, next) => {
  *         description: Unable to retrieve bookings
  */
 router.get("/bookings", requireApiLogin, getAllBookings);
+
+/**
+ * @openapi
+ * /api/bookings/{bookingId}:
+ *   put:
+ *     summary: Update a booking
+ *     description: Requires an authenticated session. Admins can update any booking; other users can update only bookings with a passenger email matching their account.
+ *     tags:
+ *       - Bookings
+ *     parameters:
+ *       - in: path
+ *         name: bookingId
+ *         required: true
+ *         schema:
+ *           type: string
+ *         description: Booking reference returned when the booking was created.
+ *                
+ *             passengers:
+ *                 type: array
+ *                 items:
+ *                   type: object
+ *                   required:
+ *                     - firstName
+ *                     - lastName
+ *                     - email
+ *                     - phone
+ *                   properties:
+ *                     firstName:
+ *                       type: string
+ *                     lastName:
+ *                       type: string
+ *                     email:
+ *                       type: string
+ *                       format: email
+ *                     phone:
+ *                       type: string
+ *     responses:
+ *       200:
+ *         description: Booking updated successfully
+ *       400:
+ *         description: Booking update data is required
+ *       401:
+ *         description: Authentication required
+ *       403:
+ *         description: Booking ownership could not be verified
+ *       404:
+ *         description: Booking not found or not accessible to this user
+ *       500:
+ *         description: Unable to update booking
+ */
+router.put("/bookings/:bookingId",requireApiLogin, updateBooking);
+
+/**
+ * @openapi
+ * /api/bookings/{bookingId}:
+ *   delete:
+ *     summary: Delete a booking
+ *     description: Requires an authenticated session. Admins can delete any booking; other users can delete only bookings with a passenger email matching their account.
+ *     tags:
+ *       - Bookings
+ *     parameters:
+ *       - in: path
+ *         name: bookingId
+ *         required: true
+ *         schema:
+ *           type: string
+ *         description: Booking reference returned when the booking was created.
+ *     responses:
+ *       204:
+ *         description: Booking deleted successfully
+ *       401:
+ *         description: Authentication required
+ *       403:
+ *         description: Booking ownership could not be verified
+ *       404:
+ *         description: Booking not found or not accessible to this user
+ *       500:
+ *         description: Unable to delete booking
+ */
+router.delete("/bookings/:bookingId",requireApiLogin, deleteBooking);
 
 /**
  * @swagger
@@ -269,21 +356,41 @@ router.get('/stations', getAllStations);
 */
 router.get("/stations/:id", getStationById);
 
+
+// USER ADMIN API
+
 /**
- * @openapi
- * /api/bookings/{bookingId}:
- *   put:
- *     summary: Update a booking
- *     description: Requires an authenticated session. Admins can update any booking; other users can update only bookings with a passenger email matching their account.
+ * @swagger
+ * /api/users:
+ *   get:
+ *     summary: Get users visible to the logged-in user
  *     tags:
- *       - Bookings
+ *       - Users
+ *     responses:
+ *       200:
+ *         description: Users retrieved successfully
+ *       401:
+ *         description: Authentication required
+ *       500:
+ *         description: Server error
+ */
+router.get("/users", requireApiLogin, getUsers);
+
+/**
+ * @swagger
+ * /api/users/{id}:
+ *   put:
+ *     summary: Update a user
+ *     tags:
+ *       - Users
+ *     security:
+ *       - cookieAuth: []
  *     parameters:
  *       - in: path
- *         name: bookingId
+ *         name: id
  *         required: true
  *         schema:
  *           type: string
- *         description: Booking reference returned when the booking was created.
  *     requestBody:
  *       required: true
  *       content:
@@ -291,68 +398,49 @@ router.get("/stations/:id", getStationById);
  *           schema:
  *             type: object
  *             properties:
- *               passengers:
- *                 type: array
- *                 items:
- *                   type: object
- *                   required:
- *                     - firstName
- *                     - lastName
- *                     - email
- *                     - phone
- *                   properties:
- *                     firstName:
- *                       type: string
- *                     lastName:
- *                       type: string
- *                     email:
- *                       type: string
- *                       format: email
- *                     phone:
- *                       type: string
+ *               name:
+ *                 type: string
+ *               email:
+ *                 type: string
  *     responses:
  *       200:
- *         description: Booking updated successfully
+ *         description: User updated
  *       400:
- *         description: Booking update data is required
+ *         description: Invalid input
  *       401:
  *         description: Authentication required
  *       403:
- *         description: Booking ownership could not be verified
+ *         description: Unauthorized
  *       404:
- *         description: Booking not found or not accessible to this user
- *       500:
- *         description: Unable to update booking
+ *         description: User not found
+ *       409:
+ *         description: Email already in use
  */
-router.put("/bookings/:bookingId",requireApiLogin, updateBooking);
+router.put("/users/:id", requireApiLogin, updateUserById);
 
 /**
- * @openapi
- * /api/bookings/{bookingId}:
+ * @swagger
+ * /api/users/{id}:
  *   delete:
- *     summary: Delete a booking
- *     description: Requires an authenticated session. Admins can delete any booking; other users can delete only bookings with a passenger email matching their account.
+ *     summary: Delete a user
  *     tags:
- *       - Bookings
+ *       - Users
  *     parameters:
  *       - in: path
- *         name: bookingId
+ *         name: id
  *         required: true
  *         schema:
  *           type: string
- *         description: Booking reference returned when the booking was created.
  *     responses:
- *       204:
- *         description: Booking deleted successfully
+ *       200:
+ *         description: User deleted
  *       401:
  *         description: Authentication required
  *       403:
- *         description: Booking ownership could not be verified
+ *         description: Unauthorized
  *       404:
- *         description: Booking not found or not accessible to this user
- *       500:
- *         description: Unable to delete booking
+ *         description: User not found
  */
-router.delete("/bookings/:bookingId",requireApiLogin, deleteBooking);
+router.delete("/users/:id", requireApiLogin, deleteUserById);
 
 export default router;
