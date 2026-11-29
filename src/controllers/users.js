@@ -68,6 +68,7 @@ export async function processLoginForm(req, res){
         req.session.user = {
         id: user._id.toString(),
         name: user.name,
+        email: user.email,
         role: user.role.name // for example, 'customer' or 'admin'
         };
         req.flash("success","Logged In");

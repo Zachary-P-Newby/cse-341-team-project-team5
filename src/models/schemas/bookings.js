@@ -11,25 +11,28 @@ const bookingSchema = new mongoose.Schema(
         type: String,
         required: true
     },
-    passengerFirstName:{
-        type: String,
-        required: true,
-        trim: true
-    },
-    passengerLastName:{
-        type: String,
-        required: true,
-        trim: true
-    },
-    passengerEmail:{
-        type: String,
-        required: true,
-    },
-
-    passengerPhone:{
-        type: String,
-        required: true,
-    },
+    passengers: [
+        {
+            firstName: {
+                type: String,
+                required: true,
+                trim: true
+            },
+            lastName: {
+                type: String,
+                required: true,
+                trim: true
+            },
+            email: {
+                type: String,
+                required: true
+            },
+            phone: {
+                type: String,
+                required: true
+            }
+        }
+    ]
 
 });
 
