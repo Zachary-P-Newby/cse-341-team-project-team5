@@ -170,6 +170,7 @@ router.put("/bookings/:bookingId",requireApiLogin, updateBooking);
  */
 router.delete("/bookings/:bookingId",requireApiLogin, deleteBooking);
 
+
 /**
  * @swagger
  * components:
