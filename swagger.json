@@ -12,15 +12,61 @@
     }
   ],
   "paths": {
+    "/api/ticket-classes": {
+      "get": {
+        "summary": "Get ticket classes",
+        "tags": [
+          "Ticket Classes"
+        ],
+        "parameters": [
+          {
+            "in": "query",
+            "name": "day",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "enum": [
+                "monday",
+                "tuesday",
+                "wednesday",
+                "thursday",
+                "friday",
+                "saturday",
+                "sunday"
+              ]
+            },
+            "description": "Optional weekday used to filter available ticket classes"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "List of ticket classes"
+          },
+          "400": {
+            "description": "Invalid weekday"
+          },
+          "500": {
+            "description": "Failed to fetch ticket classes"
+          }
+        }
+      }
+    },
     "/api/bookings": {
       "get": {
-        "summary": "Retrieve all bookings",
+        "summary": "Retrieve bookings available to the authenticated user",
+        "description": "Requires an authenticated session. Admins can view all bookings; other users can view bookings matching their email address.",
         "tags": [
           "Bookings"
         ],
         "responses": {
           "200": {
             "description": "Bookings retrieved successfully"
+          },
+          "401": {
+            "description": "Authentication required"
+          },
+          "403": {
+            "description": "Admin authorization required"
           },
           "500": {
             "description": "Unable to retrieve bookings"
@@ -150,7 +196,7 @@
     },
     "/api/stations/{id}": {
       "get": {
-        "summary": "Gets a train by id",
+        "summary": "Gets a station by id",
         "parameters": [
           {
             "in": "path",
@@ -174,6 +220,117 @@
           },
           "500": {
             "description": "Internal Service Error."
+          }
+        }
+      }
+    },
+    "/api/bookings/{bookingId}": {
+      "put": {
+        "summary": "Update a booking",
+        "description": "Requires an authenticated session. Updates a booking by its booking reference.",
+        "tags": [
+          "Bookings"
+        ],
+        "parameters": [
+          {
+            "in": "path",
+            "name": "bookingId",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Booking reference returned when the booking was created."
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "passengers": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "required": [
+                        "firstName",
+                        "lastName",
+                        "email",
+                        "phone"
+                      ],
+                      "properties": {
+                        "firstName": {
+                          "type": "string"
+                        },
+                        "lastName": {
+                          "type": "string"
+                        },
+                        "email": {
+                          "type": "string",
+                          "format": "email"
+                        },
+                        "phone": {
+                          "type": "string"
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Booking updated successfully"
+          },
+          "400": {
+            "description": "Booking update data is required"
+          },
+          "401": {
+            "description": "Authentication required"
+          },
+          "404": {
+            "description": "Booking not found"
+          },
+          "500": {
+            "description": "Unable to update booking"
+          }
+        }
+      },
+      "delete": {
+        "summary": "Delete a booking",
+        "description": "Requires an authenticated session. Admins can delete any booking; other users can delete only bookings with a passenger email matching their account.",
+        "tags": [
+          "Bookings"
+        ],
+        "parameters": [
+          {
+            "in": "path",
+            "name": "bookingId",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Booking reference returned when the booking was created."
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Booking deleted successfully"
+          },
+          "401": {
+            "description": "Authentication required"
+          },
+          "403": {
+            "description": "Booking ownership could not be verified"
+          },
+          "404": {
+            "description": "Booking not found or not accessible to this user"
+          },
+          "500": {
+            "description": "Unable to delete booking"
           }
         }
       }

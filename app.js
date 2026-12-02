@@ -19,6 +19,10 @@ const __dirname = Path.dirname(__filename);
 
 
 const app = express();
+//Added this line so that I could run the program
+app.locals.NODE_ENV = process.env.NODE_ENV?.toLowerCase() || 'production';
+app.locals.isUserLoggedIn = false;
+app.locals.flash = () => ({});
 
 
 app.use('/api-docs', swaggerUi.serve, swaggerUi.setup(swaggerDocument));
