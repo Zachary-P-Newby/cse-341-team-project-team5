@@ -1,8 +1,34 @@
-
 <%- include('./partials/header') %>
 
 <main class="bookings-admin">
     <h1>Bookings Administration</h1>
+
+    <!-- Booking filters -->
+    <section class="booking-filters">
+        <h2>Filter Bookings</h2>
+
+        <label for="ticket-class-filter">Ticket Class</label>
+        <select id="ticket-class-filter">
+            <option value="">All Ticket Classes</option>
+            <option value="standard">Standard</option>
+            <option value="first">First Class</option>
+            <option value="premium">Premium</option>
+        </select>
+
+        <label for="start-date">Start Date</label>
+        <input type="date" id="start-date">
+
+        <label for="end-date">End Date</label>
+        <input type="date" id="end-date">
+
+        <button type="button" id="apply-filters">
+            Apply Filters
+        </button>
+
+        <button type="button" id="clear-filters">
+            Clear Filters
+        </button>
+    </section>
 
     <p id="booking-status" aria-live="polite">
         Loading bookings...
@@ -10,24 +36,15 @@
 
     <div id="bookings-container"></div>
 
+    <!-- Pagination -->
     <div class="pagination-controls">
-        <button
-            type="button"
-            id="previous-page"
-            disabled
-        >
+        <button type="button" id="previous-page" disabled>
             Previous
         </button>
 
-        <span id="page-information">
-            Page 1
-        </span>
+        <span id="page-information">Page 1</span>
 
-        <button
-            type="button"
-            id="next-page"
-            disabled
-        >
+        <button type="button" id="next-page" disabled>
             Next
         </button>
     </div>
@@ -44,47 +61,63 @@
 </template>
 
 <script>
-    const container = document.getElementById(
-        "bookings-container"
-    );
+    const container = document.getElementById("bookings-container");
+    const template = document.getElementById("booking-template");
+    const status = document.getElementById("booking-status");
 
-    const template = document.getElementById(
-        "booking-template"
-    );
+    const previousButton = document.getElementById("previous-page");
+    const nextButton = document.getElementById("next-page");
+    const pageInformation = document.getElementById("page-information");
 
-    const status = document.getElementById(
-        "booking-status"
-    );
+    const ticketClassFilter = document.getElementById("ticket-class-filter");
+    const startDateFilter = document.getElementById("start-date");
+    const endDateFilter = document.getElementById("end-date");
 
-    const previousButton = document.getElementById(
-        "previous-page"
-    );
-
-    const nextButton = document.getElementById(
-        "next-page"
-    );
-
-    const pageInformation = document.getElementById(
-        "page-information"
-    );
+    const applyFiltersButton = document.getElementById("apply-filters");
+    const clearFiltersButton = document.getElementById("clear-filters");
 
     let currentPage = 1;
     const limit = 10;
+
+    let currentFilters = {
+        ticketClass: "",
+        startDate: "",
+        endDate: ""
+    };
 
     async function loadBookings(page = 1) {
         status.textContent = "Loading bookings...";
         container.replaceChildren();
 
+        const params = new URLSearchParams({
+            page,
+            limit,
+            sort: "createdAt",
+            order: "desc"
+        });
+
+        if (currentFilters.ticketClass) {
+            params.set("ticketClass", currentFilters.ticketClass);
+        }
+
+        if (currentFilters.startDate) {
+            params.set("startDate", currentFilters.startDate);
+        }
+
+        if (currentFilters.endDate) {
+            params.set("endDate", currentFilters.endDate);
+        }
+
         try {
             const response = await fetch(
-                `/api/bookings?page=${page}&limit=${limit}`
+                `/api/bookings?${params.toString()}`
             );
 
-            if (!response.ok) {
-                throw new Error("Unable to retrieve bookings.");
-            }
-
             const result = await response.json();
+
+            if (!response.ok) {
+                throw new Error(result.message || "Unable to retrieve bookings.");
+            }
 
             currentPage = result.pagination.page;
 
@@ -145,22 +178,53 @@
 
         } catch (error) {
             console.error(error);
-            status.textContent = "Unable to load bookings.";
+            status.textContent = error.message;
+            pageInformation.textContent = "Page unavailable";
+            previousButton.disabled = true;
+            nextButton.disabled = true;
         }
     }
 
+    // Apply selected filters.
+    applyFiltersButton.addEventListener("click", () => {
+        currentFilters = {
+            ticketClass: ticketClassFilter.value,
+            startDate: startDateFilter.value,
+            endDate: endDateFilter.value
+        };
+
+        loadBookings(1);
+    });
+
+    // Clear filters.
+    clearFiltersButton.addEventListener("click", () => {
+        ticketClassFilter.value = "";
+        startDateFilter.value = "";
+        endDateFilter.value = "";
+
+        currentFilters = {
+            ticketClass: "",
+            startDate: "",
+            endDate: ""
+        };
+
+        loadBookings(1);
+    });
+
+    // Previous page.
     previousButton.addEventListener("click", () => {
         if (currentPage > 1) {
             loadBookings(currentPage - 1);
         }
     });
 
+    // Next page.
     nextButton.addEventListener("click", () => {
         loadBookings(currentPage + 1);
     });
 
+    // Initial load.
     loadBookings();
 </script>
 
 <%- include('./partials/footer') %>
-

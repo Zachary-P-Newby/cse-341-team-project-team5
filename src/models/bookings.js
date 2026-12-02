@@ -29,24 +29,23 @@ export async function getPaginatedBookings({
   }
 
   const sortDirection = order === "asc" ? 1 : -1;
-
   const query = {};
 
+  // Filter by ticket class.
   if (filters.ticketClass) {
     query.ticketClass = filters.ticketClass;
   }
 
+  // Filter by booking date range.
   if (filters.startDate || filters.endDate) {
     query.createdAt = {};
 
     if (filters.startDate) {
-      query.createdAt.$gte = new Date(filters.startDate);
+      query.createdAt.$gte = new Date(`${filters.startDate}T00:00:00.000Z`);
     }
 
     if (filters.endDate) {
-      const end = new Date(filters.endDate);
-      end.setUTCHours(23, 59, 59, 999);
-      query.createdAt.$lte = end;
+      query.createdAt.$lte = new Date(`${filters.endDate}T23:59:59.999Z`);
     }
   }
 

@@ -93,22 +93,18 @@ export async function getPaginatedBookingsController(req, res) {
     const sort = req.query.sort || "createdAt";
     const order = req.query.order || "desc";
 
-    // Validate page.
-    if (
-      !Number.isInteger(page) ||
-      page < 1
-    ) {
+    const ticketClass = req.query.ticketClass?.trim() || "";
+    const startDate = req.query.startDate || "";
+    const endDate = req.query.endDate || "";
+
+    // Validate pagination.
+    if (!Number.isInteger(page) || page < 1) {
       return res.status(400).json({
         message: "Page must be a positive integer.",
       });
     }
 
-    // Validate limit.
-    if (
-      !Number.isInteger(limit) ||
-      limit < 1 ||
-      limit > 100
-    ) {
+    if (!Number.isInteger(limit) || limit < 1 || limit > 100) {
       return res.status(400).json({
         message: "Limit must be between 1 and 100.",
       });
@@ -127,19 +123,55 @@ export async function getPaginatedBookingsController(req, res) {
       });
     }
 
+    // Validate date format.
+    const isValidDate = (date) => {
+      if (!date) return true;
+
+      if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) {
+        return false;
+      }
+
+      const parsed = new Date(`${date}T00:00:00.000Z`);
+
+      return !Number.isNaN(parsed.getTime()) &&
+        parsed.toISOString().slice(0, 10) === date;
+    };
+
+    if (!isValidDate(startDate) || !isValidDate(endDate)) {
+      return res.status(400).json({
+        message: "Dates must be valid dates in YYYY-MM-DD format.",
+      });
+    }
+
+    if (startDate && endDate && startDate > endDate) {
+      return res.status(400).json({
+        message: "Start date cannot be after end date.",
+      });
+    }
+
     const result = await getPaginatedBookings({
       page,
       limit,
       sort,
       order,
+      filters: {
+        ticketClass,
+        startDate,
+        endDate,
+      },
     });
 
     return res.status(200).json({
       data: result.data,
+
       query: {
+        ticketClass,
+        startDate,
+        endDate,
         sort,
         order,
       },
+
       pagination: {
         page,
         limit,
@@ -150,7 +182,7 @@ export async function getPaginatedBookingsController(req, res) {
       },
     });
   } catch (error) {
-    console.error("Error retrieving paginated bookings:", error);
+    console.error("Error retrieving filtered bookings:", error);
 
     return res.status(500).json({
       message: "Unable to retrieve bookings.",

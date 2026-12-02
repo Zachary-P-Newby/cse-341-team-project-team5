@@ -66,8 +66,8 @@ router.get("/ticket-classes", (req, res, next) => {
  * @swagger
  * /api/bookings:
  *   get:
- *     summary: Retrieve paginated bookings
- *     description: Returns bookings in pages of 10 by default, sorted by booking date.
+ *     summary: Retrieve paginated and filtered bookings
+ *     description: Returns bookings with pagination, ticket class filtering, and booking date range filtering.
  *     tags:
  *       - Bookings
  *     parameters:
@@ -77,7 +77,6 @@ router.get("/ticket-classes", (req, res, next) => {
  *           type: integer
  *           minimum: 1
  *           default: 1
- *         description: Page number
  *       - in: query
  *         name: limit
  *         schema:
@@ -85,7 +84,6 @@ router.get("/ticket-classes", (req, res, next) => {
  *           minimum: 1
  *           maximum: 100
  *           default: 10
- *         description: Number of bookings per page
  *       - in: query
  *         name: sort
  *         schema:
@@ -98,11 +96,28 @@ router.get("/ticket-classes", (req, res, next) => {
  *           type: string
  *           enum: [asc, desc]
  *           default: desc
+ *       - in: query
+ *         name: ticketClass
+ *         schema:
+ *           type: string
+ *         description: Filter bookings by ticket class
+ *       - in: query
+ *         name: startDate
+ *         schema:
+ *           type: string
+ *           format: date
+ *         description: Filter bookings from this date, inclusive
+ *       - in: query
+ *         name: endDate
+ *         schema:
+ *           type: string
+ *           format: date
+ *         description: Filter bookings up to this date, inclusive
  *     responses:
  *       200:
- *         description: Paginated bookings retrieved successfully
+ *         description: Filtered bookings retrieved successfully
  *       400:
- *         description: Invalid pagination or sorting parameters
+ *         description: Invalid pagination, sorting, or date parameters
  *       500:
  *         description: Unable to retrieve bookings
  */
