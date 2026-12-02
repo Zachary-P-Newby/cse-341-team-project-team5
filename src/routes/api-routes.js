@@ -271,7 +271,23 @@ router.get("/stations/:id", getStationById);
  * @swagger
  * /api/users:
  *   get:
- *     summary: Get users visible to the logged-in user
+ *     summary: Get users visible to the logged-in user, admin users can see all users, while non-admin users can only see themselves.
+ *     parameters:
+ *      - in: query
+ *        name: query
+ *        schema:
+ *          type: string
+ *          description: Optional search query to filter users by name or email
+ *      - in: query
+ *        name: role
+ *        schema:
+ *          type: string
+ *          description: Optional role name to filter users by role
+ *      - in: query
+ *        name: page
+ *        schema:
+ *          type: integer
+ *          description: Optional page number for pagination (default is 1)
  *     tags:
  *       - Users
  *     responses:
