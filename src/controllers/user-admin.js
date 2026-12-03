@@ -8,19 +8,6 @@ import {
 
 const USERS_PER_PAGE = 10;
 
-/*
-
-{  "data": [],  
-"query": {    "search": "wireless",    "category": "electronics"  },   
-"pagination": { 
-"page": 2,    
-"limit": 10,   
- "totalItems": 48,    
- "totalPages": 5,    
- "hasNextPage": true,    
- "hasPreviousPage": true  }}
-
-*/
 
 import mongoose from "mongoose";
 
