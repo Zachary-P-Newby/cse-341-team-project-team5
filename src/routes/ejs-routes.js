@@ -5,6 +5,7 @@ import {processRegisterForm, processLoginForm, processLogout} from '../controlle
 import { adminDashboard, accountPage } from './accounts.js';
 import { homePage, aboutPage, testErrorPage, registerPage, loginPage } from './index.js';
 import { requirePageLogin, requirePageRole } from '../middleware/auth.js';
+import { showAllBookings } from '../controllers/bookings.js';
 
 const router = Router();
 
@@ -62,6 +63,9 @@ router.get('/user', requirePageLogin, requirePageRole('admin'), (req, res) => {
 
 // Rail trips
 router.use('/trips', railTripsRouter);
+
+// Bookings 
+router.get('/bookings-admin', requirePageLogin, showAllBookings);
 
 // Test 500 error page
 router.get('/500', testErrorPage);
