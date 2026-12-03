@@ -11,42 +11,139 @@
       "description": "Current server"
     }
   ],
-  "paths": {
-    "/api/ticket-classes": {
-      "get": {
-        "summary": "Get ticket classes",
-        "tags": [
-          "Ticket Classes"
+  "components": {
+    "securitySchemes": {
+      "cookieAuth": {
+        "type": "apiKey",
+        "in": "cookie",
+        "name": "connect.sid"
+      }
+    },
+    "schemas": {
+      "Trip": {
+        "type": "object",
+        "required": [
+          "id",
+          "name",
+          "description",
+          "region",
+          "startStation",
+          "endStation",
+          "duration",
+          "distance"
         ],
-        "parameters": [
-          {
-            "in": "query",
-            "name": "day",
-            "required": false,
-            "schema": {
-              "type": "string",
-              "enum": [
-                "monday",
-                "tuesday",
-                "wednesday",
-                "thursday",
-                "friday",
-                "saturday",
-                "sunday"
-              ]
+        "properties": {
+          "id": {
+            "type": "string",
+            "description": "Custom URL-friendly trip identifier",
+            "example": "gorge-explorer"
+          },
+          "name": {
+            "type": "string",
+            "description": "Display name of the trip",
+            "example": "Kurobe Gorge Explorer"
+          },
+          "description": {
+            "type": "string",
+            "description": "Detailed summary of the trip experience",
+            "example": "Navigate through dramatic gorges and cross spectacular bridges in the Northern Alps."
+          },
+          "region": {
+            "type": "string",
+            "description": "Geographic region of the trip",
+            "example": "central"
+          },
+          "startStation": {
+            "type": "string",
+            "description": "Departure station identifier",
+            "example": "unazuki"
+          },
+          "endStation": {
+            "type": "string",
+            "description": "Arrival station identifier",
+            "example": "keyakidaira"
+          },
+          "duration": {
+            "type": "string",
+            "description": "Estimated travel duration",
+            "example": "1.5 hours"
+          },
+          "distance": {
+            "type": "number",
+            "description": "Total route distance in kilometers",
+            "example": 20
+          },
+          "highlights": {
+            "type": "array",
+            "items": {
+              "type": "string"
             },
-            "description": "Optional weekday used to filter available ticket classes"
+            "description": "Notable scenic attractions along the route",
+            "example": [
+              "Kurobe Gorge",
+              "Alpine bridges",
+              "Waterfall views"
+            ]
+          },
+          "bestSeason": {
+            "type": "string",
+            "description": "Recommended season for traveling",
+            "example": "autumn"
+          },
+          "operatingMonths": {
+            "type": "array",
+            "items": {
+              "type": "integer"
+            },
+            "description": "Months of the year the route operates (1-12)",
+            "example": [
+              4,
+              5,
+              6,
+              7,
+              8,
+              9,
+              10,
+              11
+            ]
+          },
+          "imageUrl": {
+            "type": "string",
+            "description": "Path to the route image asset",
+            "example": "/images/routes/gorge-explorer.png"
           }
+        }
+      }
+    }
+  },
+  "paths": {
+    "/api/trains": {
+      "get": {
+        "summary": "Retrieve all trains",
+        "tags": [
+          "Trains"
         ],
         "responses": {
           "200": {
-            "description": "List of ticket classes"
-          },
-          "400": {
-            "description": "Invalid weekday"
+            "description": "Trains retrieved successfully",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "trains": {
+                      "type": "array",
+                      "items": {
+                        "type": "object"
+                      }
+                    }
+                  }
+                }
+              }
+            }
           },
           "500": {
-            "description": "Failed to fetch ticket classes"
+            "description": "Failed to retrieve trains"
           }
         }
       }
@@ -109,6 +206,120 @@
           },
           "500": {
             "description": "Unable to retrieve bookings"
+          }
+        }
+      }
+    },
+    "/api/bookings/{bookingId}": {
+      "put": {
+        "summary": "Update a booking",
+        "description": "Requires an authenticated session. Admins can update any booking; other users can update only bookings with a passenger email matching their account.",
+        "tags": [
+          "Bookings"
+        ],
+        "parameters": [
+          {
+            "in": "path",
+            "name": "bookingId",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Booking reference returned when the booking was created."
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "passengers": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "required": [
+                        "firstName",
+                        "lastName",
+                        "email",
+                        "phone"
+                      ],
+                      "properties": {
+                        "firstName": {
+                          "type": "string"
+                        },
+                        "lastName": {
+                          "type": "string"
+                        },
+                        "email": {
+                          "type": "string",
+                          "format": "email"
+                        },
+                        "phone": {
+                          "type": "string"
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Booking updated successfully"
+          },
+          "400": {
+            "description": "Booking update data is required"
+          },
+          "401": {
+            "description": "Authentication required"
+          },
+          "403": {
+            "description": "Booking ownership could not be verified"
+          },
+          "404": {
+            "description": "Booking not found or not accessible to this user"
+          },
+          "500": {
+            "description": "Unable to update booking"
+          }
+        }
+      },
+      "delete": {
+        "summary": "Delete a booking",
+        "description": "Requires an authenticated session. Admins can delete any booking; other users can delete only bookings with a passenger email matching their account.",
+        "tags": [
+          "Bookings"
+        ],
+        "parameters": [
+          {
+            "in": "path",
+            "name": "bookingId",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Booking reference returned when the booking was created."
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Booking deleted successfully"
+          },
+          "401": {
+            "description": "Authentication required"
+          },
+          "403": {
+            "description": "Booking ownership could not be verified"
+          },
+          "404": {
+            "description": "Booking not found or not accessible to this user"
+          },
+          "500": {
+            "description": "Unable to delete booking"
           }
         }
       }
@@ -219,23 +430,22 @@
     },
     "/api/stations": {
       "get": {
-        "summary": "Gets all of the train stations.",
+        "summary": "Gets all of the train stations",
         "tags": [
           "Stations"
         ],
         "responses": {
           "200": {
-            "description": "All Stations."
+            "description": "All stations"
           },
           "500": {
-            "description": "Internal Service Error."
+            "description": "Internal service error"
           }
         }
       }
     },
     "/api/stations/{id}": {
       "get": {
-        "summary": "Gets a station by id",
         "summary": "Gets a station by id",
         "parameters": [
           {
@@ -245,7 +455,7 @@
             "schema": {
               "type": "string"
             },
-            "description": "The Station ID."
+            "description": "The station ID"
           }
         ],
         "tags": [
@@ -253,13 +463,13 @@
         ],
         "responses": {
           "200": {
-            "description": "Station Found."
+            "description": "Station found"
           },
           "404": {
-            "description": "Station Not Found."
+            "description": "Station not found"
           },
           "500": {
-            "description": "Internal Service Error."
+            "description": "Internal service error"
           }
         }
       }
@@ -396,215 +606,6 @@
           },
           "404": {
             "description": "User not found"
-          }
-        }
-      }
-    },
-    "/api/bookings/{bookingId}": {
-      "put": {
-        "summary": "Update a booking",
-        "description": "Requires an authenticated session. Updates a booking by its booking reference.",
-        "tags": [
-          "Bookings"
-        ],
-        "parameters": [
-          {
-            "in": "path",
-            "name": "bookingId",
-            "required": true,
-            "schema": {
-              "type": "string"
-            },
-            "description": "Booking reference returned when the booking was created."
-          }
-        ],
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/json": {
-              "schema": {
-                "type": "object",
-                "properties": {
-                  "passengers": {
-                    "type": "array",
-                    "items": {
-                      "type": "object",
-                      "required": [
-                        "firstName",
-                        "lastName",
-                        "email",
-                        "phone"
-                      ],
-                      "properties": {
-                        "firstName": {
-                          "type": "string"
-                        },
-                        "lastName": {
-                          "type": "string"
-                        },
-                        "email": {
-                          "type": "string",
-                          "format": "email"
-                        },
-                        "phone": {
-                          "type": "string"
-                        }
-                      }
-                    }
-                  }
-                }
-              }
-            }
-          }
-        },
-        "responses": {
-          "200": {
-            "description": "Booking updated successfully"
-          },
-          "400": {
-            "description": "Booking update data is required"
-          },
-          "401": {
-            "description": "Authentication required"
-          },
-          "404": {
-            "description": "Booking not found"
-          },
-          "500": {
-            "description": "Unable to update booking"
-          }
-        }
-      },
-      "delete": {
-        "summary": "Delete a booking",
-        "description": "Requires an authenticated session. Admins can delete any booking; other users can delete only bookings with a passenger email matching their account.",
-        "tags": [
-          "Bookings"
-        ],
-        "parameters": [
-          {
-            "in": "path",
-            "name": "bookingId",
-            "required": true,
-            "schema": {
-              "type": "string"
-            },
-            "description": "Booking reference returned when the booking was created."
-          }
-        ],
-        "responses": {
-          "204": {
-            "description": "Booking deleted successfully"
-          },
-          "401": {
-            "description": "Authentication required"
-          },
-          "403": {
-            "description": "Booking ownership could not be verified"
-          },
-          "404": {
-            "description": "Booking not found or not accessible to this user"
-          },
-          "500": {
-            "description": "Unable to delete booking"
-          }
-        }
-      }
-    }
-  },
-  "components": {
-    "schemas": {
-      "Trip": {
-        "type": "object",
-        "required": [
-          "id",
-          "name",
-          "description",
-          "region",
-          "startStation",
-          "endStation",
-          "duration",
-          "distance"
-        ],
-        "properties": {
-          "id": {
-            "type": "string",
-            "description": "Custom URL-friendly trip identifier",
-            "example": "gorge-explorer"
-          },
-          "name": {
-            "type": "string",
-            "description": "Display name of the trip",
-            "example": "Kurobe Gorge Explorer"
-          },
-          "description": {
-            "type": "string",
-            "description": "Detailed summary of the trip experience",
-            "example": "Navigate through dramatic gorges and cross spectacular bridges in the Northern Alps."
-          },
-          "region": {
-            "type": "string",
-            "description": "Geographic region of the trip",
-            "example": "central"
-          },
-          "startStation": {
-            "type": "string",
-            "description": "Departure station identifier",
-            "example": "unazuki"
-          },
-          "endStation": {
-            "type": "string",
-            "description": "Arrival station identifier",
-            "example": "keyakidaira"
-          },
-          "duration": {
-            "type": "string",
-            "description": "Estimated travel duration",
-            "example": "1.5 hours"
-          },
-          "distance": {
-            "type": "number",
-            "description": "Total route distance in kilometers",
-            "example": 20
-          },
-          "highlights": {
-            "type": "array",
-            "items": {
-              "type": "string"
-            },
-            "description": "Notable scenic attractions along the route",
-            "example": [
-              "Kurobe Gorge",
-              "Alpine bridges",
-              "Waterfall views"
-            ]
-          },
-          "bestSeason": {
-            "type": "string",
-            "description": "Recommended season for traveling",
-            "example": "autumn"
-          },
-          "operatingMonths": {
-            "type": "array",
-            "items": {
-              "type": "integer"
-            },
-            "description": "Months of the year the route operates (1-12)",
-            "example": [
-              4,
-              5,
-              6,
-              7,
-              8,
-              9,
-              10,
-              11
-            ]
-          },
-          "imageUrl": {
-            "type": "string",
-            "description": "Path to the route image asset",
-            "example": "/images/routes/gorge-explorer.png"
           }
         }
       }

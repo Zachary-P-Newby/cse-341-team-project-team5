@@ -22,6 +22,28 @@ const router = Router();
 
 
 // Trains API
+/**
+ * @swagger
+ * /api/trains:
+ *   get:
+ *     summary: Retrieve all trains
+ *     tags:
+ *       - Trains
+ *     responses:
+ *       200:
+ *         description: Trains retrieved successfully
+ *         content:
+ *           application/json:
+ *             schema:
+ *               type: object
+ *               properties:
+ *                 trains:
+ *                   type: array
+ *                   items:
+ *                     type: object
+ *       500:
+ *         description: Failed to retrieve trains
+ */
 router.get('/trains', trainsApi);
 
 
@@ -99,8 +121,14 @@ router.get("/bookings", requireApiLogin, getAllBookings);
  *         schema:
  *           type: string
  *         description: Booking reference returned when the booking was created.
- *                
- *             passengers:
+ *     requestBody:
+ *       required: true
+ *       content:
+ *         application/json:
+ *           schema:
+ *             type: object
+ *             properties:
+ *               passengers:
  *                 type: array
  *                 items:
  *                   type: object
@@ -312,42 +340,41 @@ router.get('/trips/:id', getTripById);
 
 // stations
 /**
-* @openapi
-*   /api/stations:
-*       get:
-*           summary: Gets all of the train stations.
-*           tags: 
-*               - Stations
-*           responses:
-*               200:
-*                   description: All Stations.
-*               500:
-*                   description: Internal Service Error.
-*
+* @swagger
+* /api/stations:
+*   get:
+*     summary: Gets all of the train stations
+*     tags:
+*       - Stations
+*     responses:
+*       200:
+*         description: All stations
+*       500:
+*         description: Internal service error
 */
 router.get('/stations', getAllStations);
 
 /**
 * @swagger
-*   /api/stations/{id}:
-*       get:
-*           summary: Gets a station by id
-*           parameters:
-*             - in: path
-*               name: id
-*               required: true
-*               schema:
-*                   type: string
-*               description: The Station ID.
-*           tags: 
-*             - Stations
-*           responses:
-*               200:
-*                   description: Station Found.
-*               404:
-*                   description: Station Not Found.
-*               500:
-*                   description: Internal Service Error.
+* /api/stations/{id}:
+*   get:
+*     summary: Gets a station by id
+*     parameters:
+*       - in: path
+*         name: id
+*         required: true
+*         schema:
+*           type: string
+*         description: The station ID
+*     tags:
+*       - Stations
+*     responses:
+*       200:
+*         description: Station found
+*       404:
+*         description: Station not found
+*       500:
+*         description: Internal service error
 */
 router.get("/stations/:id", getStationById);
 
