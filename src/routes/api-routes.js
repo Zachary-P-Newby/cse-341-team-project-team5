@@ -9,7 +9,9 @@ import {
 
 import { requireApiLogin, requireApiRole } from '../middleware/auth.js';
 import { 
-    getAllBookings
+    getAllBookings,
+    updateBooking,
+    deleteBooking
 
  } from "../controllers/bookings.js";
 // used ai
@@ -66,16 +68,101 @@ router.get("/ticket-classes", (req, res, next) => {
  * @openapi
  * /api/bookings:
  *   get:
- *     summary: Retrieve all bookings
+ *     summary: Retrieve bookings available to the authenticated user
+ *     description: Requires an authenticated session. Admins can view all bookings; other users can view bookings matching their email address.
  *     tags:
  *       - Bookings
  *     responses:
  *       200:
  *         description: Bookings retrieved successfully
+ *       401:
+ *         description: Authentication required
+ *       403:
+ *         description: Admin authorization required
  *       500:
  *         description: Unable to retrieve bookings
  */
-router.get("/bookings", getAllBookings);
+router.get("/bookings", requireApiLogin, getAllBookings);
+
+/**
+ * @openapi
+ * /api/bookings/{bookingId}:
+ *   put:
+ *     summary: Update a booking
+ *     description: Requires an authenticated session. Admins can update any booking; other users can update only bookings with a passenger email matching their account.
+ *     tags:
+ *       - Bookings
+ *     parameters:
+ *       - in: path
+ *         name: bookingId
+ *         required: true
+ *         schema:
+ *           type: string
+ *         description: Booking reference returned when the booking was created.
+ *                
+ *             passengers:
+ *                 type: array
+ *                 items:
+ *                   type: object
+ *                   required:
+ *                     - firstName
+ *                     - lastName
+ *                     - email
+ *                     - phone
+ *                   properties:
+ *                     firstName:
+ *                       type: string
+ *                     lastName:
+ *                       type: string
+ *                     email:
+ *                       type: string
+ *                       format: email
+ *                     phone:
+ *                       type: string
+ *     responses:
+ *       200:
+ *         description: Booking updated successfully
+ *       400:
+ *         description: Booking update data is required
+ *       401:
+ *         description: Authentication required
+ *       403:
+ *         description: Booking ownership could not be verified
+ *       404:
+ *         description: Booking not found or not accessible to this user
+ *       500:
+ *         description: Unable to update booking
+ */
+router.put("/bookings/:bookingId",requireApiLogin, updateBooking);
+
+/**
+ * @openapi
+ * /api/bookings/{bookingId}:
+ *   delete:
+ *     summary: Delete a booking
+ *     description: Requires an authenticated session. Admins can delete any booking; other users can delete only bookings with a passenger email matching their account.
+ *     tags:
+ *       - Bookings
+ *     parameters:
+ *       - in: path
+ *         name: bookingId
+ *         required: true
+ *         schema:
+ *           type: string
+ *         description: Booking reference returned when the booking was created.
+ *     responses:
+ *       204:
+ *         description: Booking deleted successfully
+ *       401:
+ *         description: Authentication required
+ *       403:
+ *         description: Booking ownership could not be verified
+ *       404:
+ *         description: Booking not found or not accessible to this user
+ *       500:
+ *         description: Unable to delete booking
+ */
+router.delete("/bookings/:bookingId",requireApiLogin, deleteBooking);
 
 
 /**
