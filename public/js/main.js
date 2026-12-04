@@ -43,6 +43,7 @@ const hookTrainsCatalog = () => {
     const paginationEl = document.getElementById('trains-pagination');
     const prevBtn = document.getElementById('prev-page-btn');
     const nextBtn = document.getElementById('next-page-btn');
+    const pageIndicator = document.getElementById('page-indicator');
 
     if (!listEl || !templateEl) {
         return;
