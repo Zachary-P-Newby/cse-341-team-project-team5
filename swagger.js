@@ -16,6 +16,15 @@ const options = {
             description: 'Current server'
         }
     ],
+    components: {
+        securitySchemes: {
+            cookieAuth: {
+                type: 'apiKey',
+                in: 'cookie',
+                name: 'connect.sid',
+            },
+        },
+    },
   },
   apis: ['./src/routes/router.js', './src/routes/api-routes.js', './src/routes/ejs-routes.js', './app.js'], // Path to the API docs
 };

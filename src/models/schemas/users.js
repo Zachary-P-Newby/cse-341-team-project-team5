@@ -7,5 +7,8 @@ const userSchema = new mongoose.Schema({
     role: { type: mongoose.Schema.Types.ObjectId, ref: 'Role', required: true }
 });
 
+
+userSchema.index({ name: "text", email: "text" });
+
 const User = mongoose.model('User', userSchema);
 export default User;
