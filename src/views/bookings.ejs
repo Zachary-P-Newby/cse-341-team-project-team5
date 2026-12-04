@@ -160,6 +160,289 @@
     });
 
     loadBookings();
+<section class="bookings-admin">
+    <div class="bookings-header">
+        <h1>Bookings Administration</h1>
+    </div>
+
+    <div id="bookings-container" class="bookings-grid" aria-live="polite">
+        <p class="bookings-state">Loading bookings...</p>
+    </div>
+
+    <template id="booking-template">
+        <article class="booking-card" data-booking-id="">
+            <h2 class="passenger-name"></h2>
+            <div class="booking-details">
+                <div class="booking-detail">
+                    <p>Email: <span class="passenger-email"></span></p>
+                </div>
+                <div class="booking-detail">
+                    <p>Phone: <span class="passenger-phone"></span></p>
+                </div>
+                <div class="booking-detail">
+                    <p>Booked on: <span class="booking-date"></span></p>
+                </div>
+            </div>
+            <button type="button" data-action="edit">Edit</button>
+            <button type="button" data-action="delete">Delete</button>
+        </article>
+    </template>
+
+    <template id="booking-edit-template">
+        <form class="booking-edit-form" data-booking-id="">
+            <label>First Name <input type="text" name="firstName" required></label>
+            <label>Last Name <input type="text" name="lastName" required></label>
+            <label>Email <input type="email" name="email" required></label>
+            <label>phone <input type="text" name="phone" required></label>
+            <button type="submit">Save</button>
+            <button type="button" data-action="cancel">Cancel</button>
+        </form>
+    </template>
+</section>
+
+
+<script>
+const container = document.getElementById('bookings-container');
+const cardTemplate = document.getElementById('booking-template');
+const editTemplate = document.getElementById('booking-edit-template');
+
+
+let bookingsArray = new Map();
+
+
+const renderBookings = () => {
+
+    const fragment = document.createDocumentFragment();
+
+    bookingsArray.forEach((booking) => {
+
+        const bookingCard = cardTemplate.content.cloneNode(true);
+
+        const oneBookingCard = bookingCard.querySelector('[data-booking-id]');
+
+        oneBookingCard.dataset.bookingId = booking.id;
+
+        const passenger = booking.passengers[0];
+
+        // Get elements from the cloned template
+        bookingCard.querySelector('.passenger-name').textContent =
+            `${passenger.firstName} ${passenger.lastName}`;
+
+        bookingCard.querySelector('.passenger-email').textContent =
+            `${passenger.email}`;
+
+        bookingCard.querySelector('.passenger-phone').textContent =
+            `${passenger.phone}`;
+
+        bookingCard.querySelector('.booking-date').textContent =
+            booking.createdAt
+                ? new Date(booking.createdAt).toLocaleString("en-US", {
+                    month: "long",
+                    day: "numeric",
+                    year: "numeric",
+                    hour: "numeric",
+                    minute: "2-digit",
+                    hour12: true
+                })
+                : 'Not available';
+
+        fragment.append(bookingCard);
+
+    });
+
+    container.replaceChildren(fragment);
+};
+
+
+const loadBookings = async () => {
+
+    try {
+
+        const response = await fetch('/api/bookings');
+
+        if (!response.ok) {
+            throw new Error('Failed to retrieve bookings');
+        }
+
+        const bookings = await response.json();
+
+        bookingsArray = new Map();
+
+        bookings.forEach((booking) => {
+            bookingsArray.set(booking.id, booking);
+        });
+
+        renderBookings();
+
+    } catch (err) {
+
+        console.error(err);
+
+        container.innerHTML =
+            '<p class="bookings-state bookings-error">Unable to load bookings.</p>';
+
+    }
+};
+
+loadBookings();
+
+
+// Listen for clicks inside bookings list
+container.addEventListener('click', async (event) => {
+
+    // Find the button that was clicked
+    const button = event.target.closest('button[data-action]');
+
+    // If the clicked element is not a button, stop execution
+    if (!button) return;
+
+    // Find the booking card containing the clicked button
+    const card = button.closest('[data-booking-id]');
+
+    // Get the booking from the Map using its ID
+    const booking = bookingsArray.get(card.dataset.bookingId);
+
+    // If the booking is not found, stop execution
+    if (!booking) return;
+
+    // If the button action is edit, open the editor
+    if (button.dataset.action === 'edit') {
+         console.log('Edit button clicked');
+
+        console.log('Selected booking:', booking);
+        showEditor(card, booking);
+    }
+
+    // If the button action is cancel, display bookings again
+    if (button.dataset.action === 'cancel') {
+        renderBookings();
+    }
+
+    // If the button action is delete, delete the selected booking
+    if (button.dataset.action === 'delete') {
+        try {
+            await deleteBooking(booking);
+        } catch (error) {
+            console.error(error);
+            window.alert('Unable to delete booking. Please try again.');
+        }
+    }
+
+});
+
+// Function to display the editing form
+const showEditor = (card, booking) => {
+
+    // Clone the editing template
+    const editor = editTemplate.content.cloneNode(true);
+
+    // Get the form
+    const form = editor.querySelector('.booking-edit-form');
+
+    // Assign the booking ID
+    form.dataset.bookingId = booking.id;
+
+    // Get the passenger information
+    const passenger = booking.passengers[0];
+
+    // Fill the form with existing booking information
+    form.elements.namedItem('firstName').value = passenger.firstName;
+    form.elements.namedItem('lastName').value = passenger.lastName;
+    form.elements.namedItem('email').value = passenger.email;
+    form.elements.namedItem('phone').value = passenger.phone;
+
+    // Listen for form submission
+    form.addEventListener('submit', saveBooking);
+
+    // Replace the booking card with the editing form
+    card.replaceWith(editor);
+
+    // Focus on the first name input
+    form.elements.namedItem('firstName').focus();
+
+};
+
+// function to save the updated booking
+
+const saveBooking = async (event) => {
+
+    // Prevent the form from refreshing the page when submitted
+    event.preventDefault();
+
+    // Get the form that triggered the submit event
+    const form = event.currentTarget;
+
+    // Find the booking being edited using its ID
+    const booking = bookingsArray.get(form.dataset.bookingId);
+
+    // Check whether the booking exists in our Map
+    if (!booking) {
+        throw new Error('Unable to find booking to update.');
+    }
+
+    // Create a copy of the existing passengers array
+    const updatedPassengers = [...booking.passengers];
+
+    // Update the first passenger with the values submitted through the form
+    updatedPassengers[0] = {
+        // Keep the existing information of the first passenger
+        ...updatedPassengers[0],
+
+        // Get the new values submitted through the form
+        ...Object.fromEntries(new FormData(form))
+    };
+
+    // Send the updated passenger information to the backend
+    const response = await fetch(
+        `/api/bookings/${encodeURIComponent(form.dataset.bookingId)}`,
+        {
+            // Specify the HTTP method
+            method: 'PUT',
+
+            // Tell the server that we are sending JSON data
+            headers: { 'Content-Type': 'application/json' },
+
+            // Convert the updated passengers array into JSON
+            body: JSON.stringify({ passengers: updatedPassengers })
+        }
+    );
+
+    // Check whether the server successfully updated the booking
+    if (!response.ok) {
+        throw new Error('Failed to update booking.');
+    }
+
+    // Convert the server response into a JavaScript object
+    const updated = await response.json();
+
+    // Replace the old booking in our Map with the updated booking
+    bookingsArray.set(updated.id, updated);
+
+    // Display the updated bookings on the page
+    renderBookings();
+};
+
+// Function to delete booking
+const deleteBooking = async (booking) => {
+    const passenger = booking.passengers[0];
+    const passengerName = passenger
+        ? `${passenger.firstName} ${passenger.lastName}`
+        : 'this booking';
+
+    if (!window.confirm(`Delete booking for ${passengerName}?`)) return;
+
+    const response = await fetch(
+        `/api/bookings/${encodeURIComponent(booking.id)}`,
+        { method: 'DELETE' }
+    );
+
+    if (!response.ok) {
+        throw new Error('Failed to delete booking.');
+    }
+
+    bookingsArray.delete(booking.id);
+    renderBookings();
+};
 </script>
 
 <%- include('./partials/footer') %>

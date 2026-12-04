@@ -1,10 +1,23 @@
 import { Router } from 'express';
 import { trainsApi} from './trains.js';
+
+import {
+  getUsers,
+  updateUserById,
+  deleteUserById,
+} from "../controllers/user-admin.js";
+
 import { requireApiLogin, requireApiRole } from '../middleware/auth.js';
 import {
   getAllBookings,
   getPaginatedBookingsController,
 } from "../controllers/bookings.js";
+import { 
+    getAllBookings,
+    updateBooking,
+    deleteBooking
+
+ } from "../controllers/bookings.js";
 // used ai
 import { getAllTrips, getTripById } from '../controllers/trips.js';
 import { getAllStations, getStationById } from '../controllers/stations.js';
@@ -13,13 +26,29 @@ const router = Router();
 
 
 // Trains API
+/**
+ * @swagger
+ * /api/trains:
+ *   get:
+ *     summary: Retrieve all trains
+ *     tags:
+ *       - Trains
+ *     responses:
+ *       200:
+ *         description: Trains retrieved successfully
+ *         content:
+ *           application/json:
+ *             schema:
+ *               type: object
+ *               properties:
+ *                 trains:
+ *                   type: array
+ *                   items:
+ *                     type: object
+ *       500:
+ *         description: Failed to retrieve trains
+ */
 router.get('/trains', trainsApi);
-
-
-router.get("/test-one", requireApiLogin, (req, res)=>{return res.json({ message: "Test successful" });});
-router.get("/test-two", requireApiLogin, requireApiRole("admin"), (req, res)=>{return res.json({ message: "Test successful" });})
-
-
 
 
 import {
@@ -66,8 +95,8 @@ router.get("/ticket-classes", (req, res, next) => {
  * @swagger
  * /api/bookings:
  *   get:
- *     summary: Retrieve paginated bookings
- *     description: Returns bookings in pages of 10 by default, sorted by booking date.
+ *     summary: Retrieve bookings available to the authenticated user
+ *     description: Requires an authenticated session. Admins can view all bookings; other users can view bookings matching their email address.
  *     tags:
  *       - Bookings
  *     parameters:
@@ -108,6 +137,102 @@ router.get("/ticket-classes", (req, res, next) => {
  */
 
 router.get("/bookings", getPaginatedBookingsController);
+ *         description: Bookings retrieved successfully
+ *       401:
+ *         description: Authentication required
+ *       403:
+ *         description: Admin authorization required
+ *       500:
+ *         description: Unable to retrieve bookings
+ */
+router.get("/bookings", requireApiLogin, getAllBookings);
+
+/**
+ * @openapi
+ * /api/bookings/{bookingId}:
+ *   put:
+ *     summary: Update a booking
+ *     description: Requires an authenticated session. Admins can update any booking; other users can update only bookings with a passenger email matching their account.
+ *     tags:
+ *       - Bookings
+ *     parameters:
+ *       - in: path
+ *         name: bookingId
+ *         required: true
+ *         schema:
+ *           type: string
+ *         description: Booking reference returned when the booking was created.
+ *     requestBody:
+ *       required: true
+ *       content:
+ *         application/json:
+ *           schema:
+ *             type: object
+ *             properties:
+ *               passengers:
+ *                 type: array
+ *                 items:
+ *                   type: object
+ *                   required:
+ *                     - firstName
+ *                     - lastName
+ *                     - email
+ *                     - phone
+ *                   properties:
+ *                     firstName:
+ *                       type: string
+ *                     lastName:
+ *                       type: string
+ *                     email:
+ *                       type: string
+ *                       format: email
+ *                     phone:
+ *                       type: string
+ *     responses:
+ *       200:
+ *         description: Booking updated successfully
+ *       400:
+ *         description: Booking update data is required
+ *       401:
+ *         description: Authentication required
+ *       403:
+ *         description: Booking ownership could not be verified
+ *       404:
+ *         description: Booking not found or not accessible to this user
+ *       500:
+ *         description: Unable to update booking
+ */
+router.put("/bookings/:bookingId",requireApiLogin, updateBooking);
+
+/**
+ * @openapi
+ * /api/bookings/{bookingId}:
+ *   delete:
+ *     summary: Delete a booking
+ *     description: Requires an authenticated session. Admins can delete any booking; other users can delete only bookings with a passenger email matching their account.
+ *     tags:
+ *       - Bookings
+ *     parameters:
+ *       - in: path
+ *         name: bookingId
+ *         required: true
+ *         schema:
+ *           type: string
+ *         description: Booking reference returned when the booking was created.
+ *     responses:
+ *       204:
+ *         description: Booking deleted successfully
+ *       401:
+ *         description: Authentication required
+ *       403:
+ *         description: Booking ownership could not be verified
+ *       404:
+ *         description: Booking not found or not accessible to this user
+ *       500:
+ *         description: Unable to delete booking
+ */
+router.delete("/bookings/:bookingId",requireApiLogin, deleteBooking);
+
 
 /**
  * @swagger
@@ -256,43 +381,146 @@ router.get('/trips/:id', getTripById);
 
 // stations
 /**
-* @openapi
-*   /api/stations:
-*       get:
-*           summary: Gets all of the train stations.
-*           tags: 
-*               - Stations
-*           responses:
-*               200:
-*                   description: All Stations.
-*               500:
-*                   description: Internal Service Error.
-*
+* @swagger
+* /api/stations:
+*   get:
+*     summary: Gets all of the train stations
+*     tags:
+*       - Stations
+*     responses:
+*       200:
+*         description: All stations
+*       500:
+*         description: Internal service error
 */
 router.get('/stations', getAllStations);
 
 /**
 * @swagger
-*   /api/stations/{id}:
-*       get:
-*           summary: Gets a station by id
-*           parameters:
-*             - in: path
-*               name: id
-*               required: true
-*               schema:
-*                   type: string
-*               description: The Station ID.
-*           tags: 
-*             - Stations
-*           responses:
-*               200:
-*                   description: Station Found.
-*               404:
-*                   description: Station Not Found.
-*               500:
-*                   description: Internal Service Error.
+* /api/stations/{id}:
+*   get:
+*     summary: Gets a station by id
+*     parameters:
+*       - in: path
+*         name: id
+*         required: true
+*         schema:
+*           type: string
+*         description: The station ID
+*     tags:
+*       - Stations
+*     responses:
+*       200:
+*         description: Station found
+*       404:
+*         description: Station not found
+*       500:
+*         description: Internal service error
 */
 router.get("/stations/:id", getStationById);
+
+
+// USER ADMIN API
+
+/**
+ * @swagger
+ * /api/users:
+ *   get:
+ *     summary: Get users visible to the logged-in user, admin users can see all users, while non-admin users can only see themselves.
+ *     parameters:
+ *      - in: query
+ *        name: query
+ *        schema:
+ *          type: string
+ *          description: Optional search query to filter users by name or email
+ *      - in: query
+ *        name: role
+ *        schema:
+ *          type: string
+ *          description: Optional role name to filter users by role
+ *      - in: query
+ *        name: page
+ *        schema:
+ *          type: integer
+ *          description: Optional page number for pagination (default is 1)
+ *     tags:
+ *       - Users
+ *     responses:
+ *       200:
+ *         description: Users retrieved successfully
+ *       401:
+ *         description: Authentication required
+ *       500:
+ *         description: Server error
+ */
+router.get("/users", requireApiLogin, getUsers);
+
+/**
+ * @swagger
+ * /api/users/{id}:
+ *   put:
+ *     summary: Update a user
+ *     tags:
+ *       - Users
+ *     security:
+ *       - cookieAuth: []
+ *     parameters:
+ *       - in: path
+ *         name: id
+ *         required: true
+ *         schema:
+ *           type: string
+ *     requestBody:
+ *       required: true
+ *       content:
+ *         application/json:
+ *           schema:
+ *             type: object
+ *             properties:
+ *               name:
+ *                 type: string
+ *               email:
+ *                 type: string
+ *     responses:
+ *       200:
+ *         description: User updated
+ *       400:
+ *         description: Invalid input
+ *       401:
+ *         description: Authentication required
+ *       403:
+ *         description: Unauthorized
+ *       404:
+ *         description: User not found
+ *       409:
+ *         description: Email already in use
+ */
+router.put("/users/:id", requireApiLogin, updateUserById);
+
+/**
+ * @swagger
+ * /api/users/{id}:
+ *   delete:
+ *     summary: Delete a user
+ *     tags:
+ *       - Users
+ *     parameters:
+ *       - in: path
+ *         name: id
+ *         required: true
+ *         schema:
+ *           type: string
+ *     responses:
+ *       200:
+ *         description: User deleted
+ *       401:
+ *         description: Authentication required
+ *       403:
+ *         description: Unauthorized
+ *       404:
+ *         description: User not found
+ */
+router.delete("/users/:id", requireApiLogin, deleteUserById);
+
 
 export default router;
