@@ -8,6 +8,10 @@ import {
 } from "../controllers/user-admin.js";
 
 import { requireApiLogin, requireApiRole } from '../middleware/auth.js';
+import {
+  getAllBookings,
+  getPaginatedBookingsController,
+} from "../controllers/bookings.js";
 import { 
     getAllBookings,
     updateBooking,
@@ -86,16 +90,53 @@ router.get("/ticket-classes", (req, res, next) => {
 
 
 
+
 /**
- * @openapi
+ * @swagger
  * /api/bookings:
  *   get:
  *     summary: Retrieve bookings available to the authenticated user
  *     description: Requires an authenticated session. Admins can view all bookings; other users can view bookings matching their email address.
  *     tags:
  *       - Bookings
+ *     parameters:
+ *       - in: query
+ *         name: page
+ *         schema:
+ *           type: integer
+ *           minimum: 1
+ *           default: 1
+ *         description: Page number
+ *       - in: query
+ *         name: limit
+ *         schema:
+ *           type: integer
+ *           minimum: 1
+ *           maximum: 100
+ *           default: 10
+ *         description: Number of bookings per page
+ *       - in: query
+ *         name: sort
+ *         schema:
+ *           type: string
+ *           enum: [createdAt, id]
+ *           default: createdAt
+ *       - in: query
+ *         name: order
+ *         schema:
+ *           type: string
+ *           enum: [asc, desc]
+ *           default: desc
  *     responses:
  *       200:
+ *         description: Paginated bookings retrieved successfully
+ *       400:
+ *         description: Invalid pagination or sorting parameters
+ *       500:
+ *         description: Unable to retrieve bookings
+ */
+
+router.get("/bookings", getPaginatedBookingsController);
  *         description: Bookings retrieved successfully
  *       401:
  *         description: Authentication required

@@ -5,6 +5,7 @@ import {processRegisterForm, processLoginForm, processLogout} from '../controlle
 import { adminDashboard, accountPage } from './accounts.js';
 import { homePage, aboutPage, testErrorPage, registerPage, loginPage } from './index.js';
 import { requirePageLogin, requirePageRole } from '../middleware/auth.js';
+import { bookingsAdminPage } from "../controllers/bookings.js";
 import { showAllBookings } from '../controllers/bookings.js';
 
 const router = Router();
@@ -70,6 +71,11 @@ router.get('/bookings-admin', requirePageLogin, showAllBookings);
 // Test 500 error page
 router.get('/500', testErrorPage);
 
+// Booking administration page
+router.get("/bookings", requirePageLogin, bookingsAdminPage);
+
+// Keep the previous Week 03 URL working.
+router.get("/bookings-admin", requirePageLogin, bookingsAdminPage);
 // Protected User Administration Page
 router.get(
     "/users-admin",
