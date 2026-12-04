@@ -76,8 +76,26 @@
     const applyFiltersButton = document.getElementById("apply-filters");
     const clearFiltersButton = document.getElementById("clear-filters");
 
-    let currentPage = 1;
-    const limit = 10;
+const initialFilters = {
+    page: <%- JSON.stringify(filters.page) %>,
+    limit: <%- JSON.stringify(filters.limit) %>,
+    ticketClass: <%- JSON.stringify(filters.ticketClass) %>,
+    startDate: <%- JSON.stringify(filters.startDate) %>,
+    endDate: <%- JSON.stringify(filters.endDate) %>
+};
+
+let currentPage = Number(initialFilters.page) || 1;
+const limit = Number(initialFilters.limit) || 10;
+
+let currentFilters = {
+    ticketClass: initialFilters.ticketClass,
+    startDate: initialFilters.startDate,
+    endDate: initialFilters.endDate
+};
+
+ticketClassFilter.value = currentFilters.ticketClass;
+startDateFilter.value = currentFilters.startDate;
+endDateFilter.value = currentFilters.endDate;
 
     let currentFilters = {
         ticketClass: "",
@@ -224,7 +242,7 @@
     });
 
     // Initial load.
-    loadBookings();
+    loadBookings(currentPage);
 </script>
 
 <%- include('./partials/footer') %>

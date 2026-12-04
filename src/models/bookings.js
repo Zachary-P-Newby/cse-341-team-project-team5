@@ -29,6 +29,7 @@ export async function getPaginatedBookings({
   }
 
   const sortDirection = order === "asc" ? 1 : -1;
+
   const query = {};
 
   // Filter by ticket class.
@@ -41,11 +42,13 @@ export async function getPaginatedBookings({
     query.createdAt = {};
 
     if (filters.startDate) {
-      query.createdAt.$gte = new Date(`${filters.startDate}T00:00:00.000Z`);
+      const start = new Date(`${filters.startDate}T00:00:00.000Z`);
+      query.createdAt.$gte = start;
     }
 
     if (filters.endDate) {
-      query.createdAt.$lte = new Date(`${filters.endDate}T23:59:59.999Z`);
+      const end = new Date(`${filters.endDate}T23:59:59.999Z`);
+      query.createdAt.$lte = end;
     }
   }
 

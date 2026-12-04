@@ -190,11 +190,20 @@ export async function getPaginatedBookingsController(req, res) {
   }
 }
 
+
 export function bookingsAdminPage(req, res) {
   return res.render("bookings", {
     title: "Bookings Administration",
+    filters: {
+      page: req.query.page || "1",
+      limit: req.query.limit || "10",
+      ticketClass: req.query.ticketClass || "",
+      startDate: req.query.startDate || "",
+      endDate: req.query.endDate || "",
+    },
   });
 }
+
 
 
 export {
