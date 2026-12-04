@@ -25,12 +25,6 @@ const router = Router();
 router.get('/trains', trainsApi);
 
 
-router.get("/test-one", requireApiLogin, (req, res)=>{return res.json({ message: "Test successful" });});
-router.get("/test-two", requireApiLogin, requireApiRole("admin"), (req, res)=>{return res.json({ message: "Test successful" });})
-
-
-
-
 import {
   getAllTicketClasses,
   getTicketClassesForDay,
@@ -443,5 +437,6 @@ router.put("/users/:id", requireApiLogin, updateUserById);
  *         description: User not found
  */
 router.delete("/users/:id", requireApiLogin, deleteUserById);
+
 
 export default router;

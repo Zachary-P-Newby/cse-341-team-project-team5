@@ -11,173 +11,193 @@
 
     <div id="users-message" role="status"></div>
 
-    <div id="users-container">
+    
+    <div>
+      <div id="pagination-container">
+      </div>
+      <div id="users-container">
         <p>Loading users...</p>
+    </div>
     </div>
 </section>
 
+
+<template id="user-account-list-card">
+  <fragment class="user-account-list-card">
+    <h2 class="user-name-header"></h2>
+
+    <ul>
+      <li><p class="user-email"></p></li>
+      <li><p class="user-role"></p></li>
+      <li><p class="user-id"></p></li>
+    </ul>
+
+    <form class="user-form">
+      <label>
+        <p>Name:</p>
+        <input class="name-input" name="name" required>
+      </label>
+
+      <label>
+        <p>Email:</p>
+        <input class="email-input" name="email" type="email" required>
+      </label>
+
+      <button type="submit">Update User</button>
+      <button class="user-delete-btn" type="button">Delete User</button>
+    </form>
+  </fragment>
+</template>
+
+<template id="pagination-template">
+  <div class="pagination-controls">
+    <button class="prev-page-btn">Previous</button>
+    <span class="page-info"></span>
+    <button class="next-page-btn">Next</button>
+  </div>
+</template>
+
 <script>
-    const usersContainer = document.getElementById("users-container");
-    const message = document.getElementById("users-message");
+  const usersContainer = document.getElementById("users-container");
+  const message = document.getElementById("users-message");
+  const userCardTemplate = document.getElementById("user-account-list-card");
 
-    function showMessage(text, isError = false) {
-        message.textContent = text;
-        message.style.color = isError ? "red" : "green";
-    }
+  const paginationContainer = document.getElementById("pagination-container");
+  const paginationTemplate = document.getElementById("pagination-template");
 
-    async function loadUsers() {
-        usersContainer.replaceChildren();
+  function showMessage(text, isError = false) {
+    message.textContent = text;
+    message.style.color = isError ? "red" : "green";
+  }
 
-        try {
-            const response = await fetch("/api/users");
+  async function loadUsers(queryParams = "") {
+    usersContainer.replaceChildren();
 
-            if (!response.ok) {
-                throw new Error("Unable to retrieve users");
+    const url = `/api/users${queryParams ? `?${queryParams}` : ""}`;
+    console.log("Fetching users from:", url);
+    try {
+      const response = await fetch(url);
+
+      if (!response.ok) {
+        throw new Error("Unable to retrieve users");
+      }
+
+      const userData = await response.json();
+
+      if (userData.data.length === 0) {
+        usersContainer.textContent = "No users found.";
+        return;
+      }
+
+      for (const user of userData.data) {
+        const card = document.importNode(userCardTemplate.content, true);
+        const fragment = card.querySelector(".user-account-list-card");
+
+        fragment.querySelector(".user-name-header").textContent = user.name ?? "";
+        fragment.querySelector(".user-email").textContent = `Email: ${user.email ?? ""}`;
+        fragment.querySelector(".user-role").textContent = `Role: ${user.role?.name ?? "Unknown"}`;
+        fragment.querySelector(".user-id").textContent = `User ID: ${user._id}`;
+
+        const nameInput = fragment.querySelector(".name-input");
+        const emailInput = fragment.querySelector(".email-input");
+
+        nameInput.value = user.name ?? "";
+        emailInput.value = user.email ?? "";
+
+        fragment.querySelector(".user-form").addEventListener("submit", async (event) => {
+          event.preventDefault();
+
+          try {
+            const updateResponse = await fetch(
+              `/api/users/${encodeURIComponent(user._id)}`,
+              {
+                method: "PUT",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({
+                  name: nameInput.value,
+                  email: emailInput.value,
+                }),
+              }
+            );
+
+            const result = await updateResponse.json();
+
+            if (!updateResponse.ok) {
+              throw new Error(result.message || "Unable to update user");
             }
 
-            const users = await response.json();
-
-            if (users.length === 0) {
-                usersContainer.textContent = "No users found.";
-                return;
-            }
-
-            users.forEach((user) => {
-                const card = document.createElement("article");
-                card.className = "user-card";
-
-                const heading = document.createElement("h2");
-                heading.textContent = user.name;
-
-                const email = document.createElement("p");
-                email.textContent = `Email: ${user.email}`;
-
-                const role = document.createElement("p");
-                role.textContent = `Role: ${user.role?.name || "Unknown"}`;
-
-                const id = document.createElement("p");
-                id.textContent = `User ID: ${user._id}`;
-
-                const form = document.createElement("form");
-
-                const nameLabel = document.createElement("label");
-                nameLabel.textContent = "Name";
-
-                const nameInput = document.createElement("input");
-                nameInput.type = "text";
-                nameInput.value = user.name;
-                nameInput.required = true;
-
-                nameLabel.appendChild(nameInput);
-
-                const emailLabel = document.createElement("label");
-                emailLabel.textContent = "Email";
-
-                const emailInput = document.createElement("input");
-                emailInput.type = "email";
-                emailInput.value = user.email;
-                emailInput.required = true;
-
-                emailLabel.appendChild(emailInput);
-
-                const updateButton = document.createElement("button");
-                updateButton.type = "submit";
-                updateButton.textContent = "Update User";
-
-                const deleteButton = document.createElement("button");
-                deleteButton.type = "button";
-                deleteButton.textContent = "Delete User";
-
-                form.append(
-                    nameLabel,
-                    emailLabel,
-                    updateButton,
-                    deleteButton
-                );
-
-                form.addEventListener("submit", async (event) => {
-                    event.preventDefault();
-
-                    try {
-                        const updateResponse = await fetch(
-                            `/api/users/${user._id}`,
-                            {
-                                method: "PUT",
-                                headers: {
-                                    "Content-Type": "application/json",
-                                },
-                                body: JSON.stringify({
-                                    name: nameInput.value,
-                                    email: emailInput.value,
-                                }),
-                            }
-                        );
-
-                        const result = await updateResponse.json();
-
-                        if (!updateResponse.ok) {
-                            throw new Error(result.message);
-                        }
-
-                        showMessage("User updated successfully.");
-                        await loadUsers();
-                    } catch (error) {
-                        showMessage(error.message, true);
-                    }
-                });
-
-                deleteButton.addEventListener("click", async () => {
-                    if (!confirm(`Delete ${user.name}?`)) {
-                        return;
-                    }
-
-                    try {
-                        const deleteResponse = await fetch(
-                            `/api/users/${user._id}`,
-                            {
-                                method: "DELETE",
-                            }
-                        );
-
-                        const result = await deleteResponse.json();
-
-                        if (!deleteResponse.ok) {
-                            throw new Error(result.message);
-                        }
-
-                        // Deleting your own account ends your session.
-                        if (deleteResponse.redirected) {
-                            window.location.href = deleteResponse.url;
-                            return;
-                        }
-
-                        showMessage("User deleted successfully.");
-                        await loadUsers();
-
-                    } catch (error) {
-                        showMessage(error.message, true);
-                    }
-                });
-
-                card.append(
-                    heading,
-                    email,
-                    role,
-                    id,
-                    form
-                );
-
-                usersContainer.appendChild(card);
-            });
-
-        } catch (error) {
-            console.error(error);
+            showMessage("User updated successfully.");
+            await loadUsers();
+          } catch (error) {
             showMessage(error.message, true);
-            usersContainer.textContent = "Unable to load users.";
-        }
+          }
+        });
+
+        fragment.querySelector(".user-delete-btn").addEventListener("click", async () => {
+          if (!confirm(`Delete ${user.name}?`)) return;
+
+          try {
+            const deleteResponse = await fetch(
+              `/api/users/${encodeURIComponent(user._id)}`,
+              { method: "DELETE" }
+            );
+
+            const result = await deleteResponse.json();
+
+            if (!deleteResponse.ok) {
+              throw new Error(result.message || "Unable to delete user");
+            }
+
+            showMessage("User deleted successfully.");
+            await loadUsers();
+          } catch (error) {
+            showMessage(error.message, true);
+          }
+        });
+
+        usersContainer.appendChild(card);
+        updatePaginationControls(userData.pagination);
+      }
+    } catch (error) {
+      console.error(error);
+      showMessage(error.message, true);
+      usersContainer.textContent = "Unable to load users.";
     }
+  }
 
-    loadUsers();
+  function stringifyQueryParams(params) {
+    return Object.entries(params)
+      .map(([key, value]) => `${encodeURIComponent(key)}=${encodeURIComponent(value)}`)
+      .join("&");
+  }
+
+  async function updatePaginationControls(pagination) {
+    paginationContainer.replaceChildren();
+
+    const paginationCard = document.importNode(paginationTemplate.content, true);
+    const controls = paginationCard.querySelector(".pagination-controls");
+    const pageInfo = controls.querySelector(".page-info");
+
+    pageInfo.textContent = `Page ${pagination.page} of ${pagination.totalPages}`;
+
+    controls.querySelector(".prev-page-btn").disabled = !pagination.hasPrevPage;
+    controls.querySelector(".next-page-btn").disabled = !pagination.hasNextPage;
+
+    controls.querySelector(".prev-page-btn").addEventListener("click", async () => {
+      const queryParams = stringifyQueryParams({ page: parseInt(pagination.page) - 1 });
+      await loadUsers(queryParams);
+    });
+
+    controls.querySelector(".next-page-btn").addEventListener("click", async () => {
+      const queryParams = stringifyQueryParams({ page: parseInt(pagination.page) + 1 });
+      await loadUsers(queryParams);
+    });
+
+    paginationContainer.appendChild(paginationCard);
+  }
+
+  const params = new URLSearchParams(window.location.search);
+  const page = params.get('page');
+
+  loadUsers(`page=${page ?? 1}`);
 </script>
-
-<%- include('../partials/footer') %>
