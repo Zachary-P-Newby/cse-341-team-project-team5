@@ -39,18 +39,27 @@
 
                 // Filter bookings where userEmail matches any passenger's email
                 const matchingBookings = bookings.filter((booking) => {
+                    if (Array.isArray(booking.passengers)) {
+                        return booking.passengers.some(
+                            (p) => p.email && p.email.trim().toLowerCase() === userEmail
+                            );
+                    }
                     return booking.passengerEmail && booking.passengerEmail.trim().toLowerCase() === userEmail;
                 });
 
-                if (matchingBookings.length === 0) {
+                    if (matchingBookings.length === 0) {
                     container.innerHTML = '<p>No bookings found</p>';
                     return;
                 }
 
                 const list = document.createElement('ul');
                 matchingBookings.forEach((booking) => {
+                    const passenger = Array.isArray(booking.passengers) && booking.passengers[0]
+                        ? booking.passengers[0]
+                        : { firstName: booking.passengerFirstName, lastName: booking.passengerLastName };
+
                     const item = document.createElement('li');
-                    item.textContent = `Booking #${booking.id} — ${booking.passengerFirstName} ${booking.passengerLastName} (${booking.createdAt})`;
+                    item.textContent = `Booking #${booking.id} —  ${passenger.firstName} ${passenger.lastName} (${booking.createdAt})`;
                     list.appendChild(item);
                 });
 
