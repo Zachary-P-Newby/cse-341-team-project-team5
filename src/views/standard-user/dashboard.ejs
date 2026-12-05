@@ -38,7 +38,7 @@
                 const bookings = await response.json();
 
                 // Filter bookings where userEmail matches any passenger's email
-                const matchingBookings = bookings.filter((booking) => {
+                const matchingBookings = bookings.data.filter((booking) => {
                     if (Array.isArray(booking.passengers)) {
                         return booking.passengers.some(
                             (p) => p.email && p.email.trim().toLowerCase() === userEmail

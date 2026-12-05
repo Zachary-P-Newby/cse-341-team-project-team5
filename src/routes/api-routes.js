@@ -11,13 +11,10 @@ import { requireApiLogin, requireApiRole } from '../middleware/auth.js';
 import {
   getAllBookings,
   getPaginatedBookingsController,
+  updateBooking,
+  deleteBooking
 } from "../controllers/bookings.js";
-import { 
-    getAllBookings,
-    updateBooking,
-    deleteBooking
 
- } from "../controllers/bookings.js";
 // used ai
 import { getAllTrips, getTripById } from '../controllers/trips.js';
 import { getAllStations, getStationById } from '../controllers/stations.js';
@@ -136,8 +133,10 @@ router.get("/ticket-classes", (req, res, next) => {
  *         description: Unable to retrieve bookings
  */
 
+
 router.get("/bookings", getPaginatedBookingsController);
- *         description: Bookings retrieved successfully
+/** 
+* description: Bookings retrieved successfully
  *       401:
  *         description: Authentication required
  *       403:
