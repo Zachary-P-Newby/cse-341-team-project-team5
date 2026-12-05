@@ -121,6 +121,10 @@
     }
 }
 
+.control-group {
+    margin-bottom: 5px;
+}
+
 .control-actions {
     display: flex;
     flex-direction: column;
