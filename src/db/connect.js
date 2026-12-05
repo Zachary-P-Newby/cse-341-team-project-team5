@@ -11,6 +11,7 @@ const connectToDb = async (options = {}) => {
   }
 
   const connectionString = options.connectionString || process.env.MONGODB_URI;
+
   const databaseName = options.databaseName || process.env.MONGODB_DB_NAME || 'practice';
 
   if (!connectionString) {
