@@ -13,12 +13,15 @@ function buildSortOption(sortParam) {
       return { sortObj: { name: 1 }, normalizedSort: "name" };
     case "-name":
       return { sortObj: { name: -1 }, normalizedSort: "-name" };
-    case "maxSpeedKmh":
-    case "-maxSpeedKmh":
-      return { sortObj: { maxSpeedKmh: -1, name: 1 }, normalizedSort: "-maxSpeedKmh" };
-    case "capacity":
-    case "-capacity":
-      return { sortObj: { capacity: -1, name: 1 }, normalizedSort: "-capacity" };
+     case "maxSpeedKmh":
+    return { sortObj: { maxSpeedKmh: 1, name: 1 }, normalizedSort: "maxSpeedKmh" };
+  case "-maxSpeedKmh":
+    return { sortObj: { maxSpeedKmh: -1, name: 1 }, normalizedSort: "-maxSpeedKmh" };
+  case "capacity":
+    return { sortObj: { capacity: 1, name: 1 }, normalizedSort: "capacity" };
+  case "-capacity":
+    return { sortObj: { capacity: -1, name: 1 }, normalizedSort: "-capacity" };
+ 
     default:
       return { sortObj: { name: 1 }, normalizedSort: "name" };
   }
