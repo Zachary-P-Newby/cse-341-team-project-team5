@@ -69,12 +69,7 @@ export async function getPaginatedBookings({
   };
 }
 const getBookingsByEmail = (email) => {
-    return booking.find({'passengers.email': email});
-}
-
-const getBookingById = (bookingId) => {
-    
-    return booking.findOne({id:bookingId}).lean();
+    return Booking.find({'passengers.email': email});
 }
 
 const updateBookingById = (bookingId, updates, email) => {
@@ -87,7 +82,7 @@ const updateBookingById = (bookingId, updates, email) => {
     }
 
     // Update the booking and return the updated document
-    return booking.findOneAndUpdate(
+    return Booking.findOneAndUpdate(
         filter,
         { $set: updates },
         {
@@ -104,14 +99,11 @@ const deleteBookingById = (bookingId, email) => {
         filter['passengers.email'] = email;
     }
 
-    return booking.findOneAndDelete(filter).lean();
+    return Booking.findOneAndDelete(filter).lean();
 };
 
 export { 
-    createBooking,
-    getAllBookings,
     getBookingsByEmail,
-    getBookingById,
     updateBookingById,
     deleteBookingById
  }
