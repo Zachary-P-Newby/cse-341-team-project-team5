@@ -1,31 +1,63 @@
-
 <%- include('./partials/header') %>
 
 <main class="bookings-admin">
-
-<section class="bookings-admin">
     <div class="bookings-header">
         <h1>Bookings Administration</h1>
     </div>
 
-    <div id="bookings-container" class="bookings-grid" aria-live="polite">
-        <p class="bookings-state">Loading bookings...</p>
+    <section class="booking-filters" aria-labelledby="booking-filters-heading">
+        <h2 id="booking-filters-heading">Filter Bookings</h2>
+
+        <label for="ticket-class-filter">Ticket Class</label>
+        <select id="ticket-class-filter">
+            <option value="">All Ticket Classes</option>
+            <option value="standard">Standard</option>
+            <option value="first">First Class</option>
+            <option value="premium">Premium</option>
+        </select>
+
+        <label for="start-date">Start Date</label>
+        <input type="date" id="start-date">
+
+        <label for="end-date">End Date</label>
+        <input type="date" id="end-date">
+
+        <button type="button" id="apply-filters">Apply Filters</button>
+        <button type="button" id="clear-filters">Clear Filters</button>
+    </section>
+
+    <p id="booking-status" aria-live="polite">Loading bookings...</p>
+
+    <div id="bookings-container" class="bookings-grid" aria-live="polite"></div>
+
+    <div class="pagination-controls">
+        <button type="button" id="previous-page" disabled>Previous</button>
+        <span id="page-information">Page 1</span>
+        <button type="button" id="next-page" disabled>Next</button>
     </div>
 
     <template id="booking-template">
         <article class="booking-card" data-booking-id="">
             <h2 class="passenger-name"></h2>
+
             <div class="booking-details">
                 <div class="booking-detail">
-                    <p>Email: <span class="passenger-email"></span></p>
+                    <p class="passenger-email"></p>
                 </div>
+
                 <div class="booking-detail">
-                    <p>Phone: <span class="passenger-phone"></span></p>
+                    <p class="passenger-phone"></p>
                 </div>
+
                 <div class="booking-detail">
-                    <p>Booked on: <span class="booking-date"></span></p>
+                    <p class="ticket-class"></p>
+                </div>
+
+                <div class="booking-detail">
+                    <p class="booking-date"></p>
                 </div>
             </div>
+
             <button type="button" data-action="edit">Edit</button>
             <button type="button" data-action="delete">Delete</button>
         </article>
@@ -33,261 +65,386 @@
 
     <template id="booking-edit-template">
         <form class="booking-edit-form" data-booking-id="">
-            <label>First Name <input type="text" name="firstName" required></label>
-            <label>Last Name <input type="text" name="lastName" required></label>
-            <label>Email <input type="email" name="email" required></label>
-            <label>phone <input type="text" name="phone" required></label>
+            <label>
+                First Name
+                <input type="text" name="firstName" required>
+            </label>
+
+            <label>
+                Last Name
+                <input type="text" name="lastName" required>
+            </label>
+
+            <label>
+                Email
+                <input type="email" name="email" required>
+            </label>
+
+            <label>
+                Phone
+                <input type="text" name="phone" required>
+            </label>
+
             <button type="submit">Save</button>
             <button type="button" data-action="cancel">Cancel</button>
         </form>
     </template>
-</section>
-
+</main>
 
 <script>
-const container = document.getElementById('bookings-container');
-const cardTemplate = document.getElementById('booking-template');
-const editTemplate = document.getElementById('booking-edit-template');
+(() => {
+    const container = document.getElementById("bookings-container");
+    const cardTemplate = document.getElementById("booking-template");
+    const editTemplate = document.getElementById("booking-edit-template");
+    const status = document.getElementById("booking-status");
+    const previousButton = document.getElementById("previous-page");
+    const nextButton = document.getElementById("next-page");
+    const pageInformation = document.getElementById("page-information");
 
+    const ticketClassFilter = document.getElementById("ticket-class-filter");
+    const startDateFilter = document.getElementById("start-date");
+    const endDateFilter = document.getElementById("end-date");
 
-let bookingsArray = new Map();
+    const applyFiltersButton = document.getElementById("apply-filters");
+    const clearFiltersButton = document.getElementById("clear-filters");
 
-
-const renderBookings = () => {
-
-    const fragment = document.createDocumentFragment();
-
-    bookingsArray.forEach((booking) => {
-
-        const bookingCard = cardTemplate.content.cloneNode(true);
-
-        const oneBookingCard = bookingCard.querySelector('[data-booking-id]');
-
-        oneBookingCard.dataset.bookingId = booking.id;
-
-        const passenger = booking.passengers[0];
-
-        // Get elements from the cloned template
-        bookingCard.querySelector('.passenger-name').textContent =
-            `${passenger.firstName} ${passenger.lastName}`;
-
-        bookingCard.querySelector('.passenger-email').textContent =
-            `${passenger.email}`;
-
-        bookingCard.querySelector('.passenger-phone').textContent =
-            `${passenger.phone}`;
-
-        bookingCard.querySelector('.booking-date').textContent =
-            booking.createdAt
-                ? new Date(booking.createdAt).toLocaleString("en-US", {
-                    month: "long",
-                    day: "numeric",
-                    year: "numeric",
-                    hour: "numeric",
-                    minute: "2-digit",
-                    hour12: true
-                })
-                : 'Not available';
-
-        fragment.append(bookingCard);
-
-    });
-
-    container.replaceChildren(fragment);
-};
-
-
-const loadBookings = async () => {
-
-    try {
-
-        const response = await fetch('/api/bookings');
-
-        if (!response.ok) {
-            throw new Error('Failed to retrieve bookings');
-        }
-
-        const bookings = await response.json();
-
-
-        bookingsArray = new Map();
-
-        bookings.data.forEach((booking) => {
-            bookingsArray.set(booking.id, booking);
-        });
-
-        renderBookings();
-
-    } catch (err) {
-
-        console.error(err);
-
-        container.innerHTML =
-            '<p class="bookings-state bookings-error">Unable to load bookings.</p>';
-
-    }
-};
-
-loadBookings();
-
-
-// Listen for clicks inside bookings list
-container.addEventListener('click', async (event) => {
-
-    // Find the button that was clicked
-    const button = event.target.closest('button[data-action]');
-
-    // If the clicked element is not a button, stop execution
-    if (!button) return;
-
-    // Find the booking card containing the clicked button
-    const card = button.closest('[data-booking-id]');
-
-    // Get the booking from the Map using its ID
-    const booking = bookingsArray.get(card.dataset.bookingId);
-
-    // If the booking is not found, stop execution
-    if (!booking) return;
-
-    // If the button action is edit, open the editor
-    if (button.dataset.action === 'edit') {
-         console.log('Edit button clicked');
-
-        console.log('Selected booking:', booking);
-        showEditor(card, booking);
-    }
-
-    // If the button action is cancel, display bookings again
-    if (button.dataset.action === 'cancel') {
-        renderBookings();
-    }
-
-    // If the button action is delete, delete the selected booking
-    if (button.dataset.action === 'delete') {
-        try {
-            await deleteBooking(booking);
-        } catch (error) {
-            console.error(error);
-            window.alert('Unable to delete booking. Please try again.');
-        }
-    }
-
-});
-
-// Function to display the editing form
-const showEditor = (card, booking) => {
-
-    // Clone the editing template
-    const editor = editTemplate.content.cloneNode(true);
-
-    // Get the form
-    const form = editor.querySelector('.booking-edit-form');
-
-    // Assign the booking ID
-    form.dataset.bookingId = booking.id;
-
-    // Get the passenger information
-    const passenger = booking.passengers[0];
-
-    // Fill the form with existing booking information
-    form.elements.namedItem('firstName').value = passenger.firstName;
-    form.elements.namedItem('lastName').value = passenger.lastName;
-    form.elements.namedItem('email').value = passenger.email;
-    form.elements.namedItem('phone').value = passenger.phone;
-
-    // Listen for form submission
-    form.addEventListener('submit', saveBooking);
-
-    // Replace the booking card with the editing form
-    card.replaceWith(editor);
-
-    // Focus on the first name input
-    form.elements.namedItem('firstName').focus();
-
-};
-
-// function to save the updated booking
-
-const saveBooking = async (event) => {
-
-    // Prevent the form from refreshing the page when submitted
-    event.preventDefault();
-
-    // Get the form that triggered the submit event
-    const form = event.currentTarget;
-
-    // Find the booking being edited using its ID
-    const booking = bookingsArray.get(form.dataset.bookingId);
-
-    // Check whether the booking exists in our Map
-    if (!booking) {
-        throw new Error('Unable to find booking to update.');
-    }
-
-    // Create a copy of the existing passengers array
-    const updatedPassengers = [...booking.passengers];
-
-    // Update the first passenger with the values submitted through the form
-    updatedPassengers[0] = {
-        // Keep the existing information of the first passenger
-        ...updatedPassengers[0],
-
-        // Get the new values submitted through the form
-        ...Object.fromEntries(new FormData(form))
+    const queryParameters = new URLSearchParams(window.location.search);
+    const suppliedFilters = {
+        page: Math.max(1, Number(queryParameters.get("page")) || 1),
+        limit: Math.min(100, Math.max(1, Number(queryParameters.get("limit")) || 10)),
+        ticketClass: queryParameters.get("ticketClass") || "",
+        startDate: queryParameters.get("startDate") || "",
+        endDate: queryParameters.get("endDate") || ""
     };
 
-    // Send the updated passenger information to the backend
-    const response = await fetch(
-        `/api/bookings/${encodeURIComponent(form.dataset.bookingId)}`,
-        {
-            // Specify the HTTP method
-            method: 'PUT',
+    let currentPage = suppliedFilters.page;
+    const limit = suppliedFilters.limit;
 
-            // Tell the server that we are sending JSON data
-            headers: { 'Content-Type': 'application/json' },
+    let currentFilters = {
+        ticketClass: suppliedFilters.ticketClass,
+        startDate: suppliedFilters.startDate,
+        endDate: suppliedFilters.endDate
+    };
 
-            // Convert the updated passengers array into JSON
-            body: JSON.stringify({ passengers: updatedPassengers })
+    let bookingsById = new Map();
+
+    ticketClassFilter.value = currentFilters.ticketClass;
+    startDateFilter.value = currentFilters.startDate;
+    endDateFilter.value = currentFilters.endDate;
+
+    function getPassengers(booking) {
+        if (Array.isArray(booking.passengers) && booking.passengers.length) {
+            return booking.passengers;
         }
-    );
 
-    // Check whether the server successfully updated the booking
-    if (!response.ok) {
-        throw new Error('Failed to update booking.');
+        if (
+            booking.passengerFirstName ||
+            booking.passengerEmail ||
+            booking.passengerPhone
+        ) {
+            return [{
+                firstName: booking.passengerFirstName || "",
+                lastName: booking.passengerLastName || "",
+                email: booking.passengerEmail || "",
+                phone: booking.passengerPhone || ""
+            }];
+        }
+
+        return [];
     }
 
-    // Convert the server response into a JavaScript object
-    const updated = await response.json();
+    function renderBookings(bookings) {
+        const fragment = document.createDocumentFragment();
 
-    // Replace the old booking in our Map with the updated booking
-    bookingsArray.set(updated.id, updated);
+        bookings.forEach((booking) => {
+            const card = cardTemplate.content.cloneNode(true);
+            const article = card.querySelector(".booking-card");
+            const passengers = getPassengers(booking);
 
-    // Display the updated bookings on the page
-    renderBookings();
-};
+            const names = passengers
+                .map((passenger) =>
+                    `${passenger.firstName || ""} ${passenger.lastName || ""}`.trim()
+                )
+                .filter(Boolean);
 
-// Function to delete booking
-const deleteBooking = async (booking) => {
-    const passenger = booking.passengers[0];
-    const passengerName = passenger
-        ? `${passenger.firstName} ${passenger.lastName}`
-        : 'this booking';
+            const emails = passengers
+                .map((passenger) => passenger.email)
+                .filter(Boolean);
 
-    if (!window.confirm(`Delete booking for ${passengerName}?`)) return;
+            const phones = passengers
+                .map((passenger) => passenger.phone)
+                .filter(Boolean);
 
-    const response = await fetch(
-        `/api/bookings/${encodeURIComponent(booking.id)}`,
-        { method: 'DELETE' }
-    );
+            article.dataset.bookingId = booking.id;
 
-    if (!response.ok) {
-        throw new Error('Failed to delete booking.');
+            card.querySelector(".passenger-name").textContent =
+                `Passengers: ${names.join(", ") || "Not provided"}`;
+
+            card.querySelector(".passenger-email").textContent =
+                `Email: ${emails.join(", ") || "Not provided"}`;
+
+            card.querySelector(".passenger-phone").textContent =
+                `Phone: ${phones.join(", ") || "Not provided"}`;
+
+            card.querySelector(".ticket-class").textContent =
+                `Ticket Class: ${booking.ticketClass || "Not recorded"}`;
+
+            card.querySelector(".booking-date").textContent =
+                `Booked on: ${
+                    booking.createdAt
+                        ? new Date(booking.createdAt).toLocaleString()
+                        : "Not available"
+                }`;
+
+            fragment.append(card);
+        });
+
+        container.replaceChildren(fragment);
     }
 
-    bookingsArray.delete(booking.id);
-    renderBookings();
-};
+    async function loadBookings(page = currentPage) {
+        status.textContent = "Loading bookings...";
+        container.replaceChildren();
+
+        const params = new URLSearchParams({
+            page: String(page),
+            limit: String(limit),
+            sort: "createdAt",
+            order: "desc"
+        });
+
+        if (currentFilters.ticketClass) {
+            params.set("ticketClass", currentFilters.ticketClass);
+        }
+
+        if (currentFilters.startDate) {
+            params.set("startDate", currentFilters.startDate);
+        }
+
+        if (currentFilters.endDate) {
+            params.set("endDate", currentFilters.endDate);
+        }
+
+        try {
+            const response = await fetch(`/api/bookings?${params.toString()}`);
+            const result = await response.json();
+
+            if (!response.ok) {
+                throw new Error(result.message || "Unable to retrieve bookings.");
+            }
+
+            if (!Array.isArray(result.data) || !result.pagination) {
+                throw new Error("The server returned an unexpected bookings response.");
+            }
+
+            currentPage = result.pagination.page;
+
+            bookingsById = new Map(
+                result.data.map((booking) => [booking.id, booking])
+            );
+
+            renderBookings(result.data);
+
+            status.textContent = result.data.length
+                ? `Showing ${result.data.length} of ${result.pagination.totalItems} bookings.`
+                : "No bookings found.";
+
+            pageInformation.textContent =
+                `Page ${result.pagination.page} of ${result.pagination.totalPages}`;
+
+            previousButton.disabled = !result.pagination.hasPreviousPage;
+            nextButton.disabled = !result.pagination.hasNextPage;
+        } catch (error) {
+            console.error("Error loading bookings:", error);
+
+            status.textContent =
+                error.message || "Unable to retrieve bookings.";
+
+            pageInformation.textContent = "Page unavailable";
+            previousButton.disabled = true;
+            nextButton.disabled = true;
+        }
+    }
+
+    function showEditor(card, booking) {
+        const passenger = getPassengers(booking)[0];
+
+        if (!passenger) {
+            window.alert("This booking has no passenger details to edit.");
+            return;
+        }
+
+        const editor = editTemplate.content.cloneNode(true);
+        const form = editor.querySelector(".booking-edit-form");
+
+        form.dataset.bookingId = booking.id;
+
+        form.elements.namedItem("firstName").value =
+            passenger.firstName || "";
+
+        form.elements.namedItem("lastName").value =
+            passenger.lastName || "";
+
+        form.elements.namedItem("email").value =
+            passenger.email || "";
+
+        form.elements.namedItem("phone").value =
+            passenger.phone || "";
+
+        form.addEventListener("submit", saveBooking);
+
+        card.replaceWith(editor);
+
+        container.querySelector(".booking-edit-form input")?.focus();
+    }
+
+    async function saveBooking(event) {
+        event.preventDefault();
+
+        const form = event.currentTarget;
+        const bookingId = form.dataset.bookingId;
+        const booking = bookingsById.get(bookingId);
+
+        if (!booking) {
+            window.alert("Unable to find booking to update.");
+            return;
+        }
+
+        const passengers = getPassengers(booking);
+
+        if (!passengers.length) {
+            window.alert("This booking has no passenger details to update.");
+            return;
+        }
+
+        passengers[0] = {
+            ...passengers[0],
+            ...Object.fromEntries(new FormData(form))
+        };
+
+        try {
+            const response = await fetch(
+                `/api/bookings/${encodeURIComponent(bookingId)}`,
+                {
+                    method: "PUT",
+                    headers: {
+                        "Content-Type": "application/json"
+                    },
+                    body: JSON.stringify({ passengers })
+                }
+            );
+
+            const result = response.status === 204
+                ? {}
+                : await response.json();
+
+            if (!response.ok) {
+                throw new Error(result.message || "Failed to update booking.");
+            }
+
+            await loadBookings(currentPage);
+        } catch (error) {
+            console.error("Error updating booking:", error);
+
+            window.alert(
+                error.message || "Unable to update booking. Please try again."
+            );
+        }
+    }
+
+    async function deleteBooking(booking) {
+        const passenger = getPassengers(booking)[0];
+
+        const passengerName = passenger
+            ? `${passenger.firstName || ""} ${passenger.lastName || ""}`.trim()
+            : "this booking";
+
+        if (!window.confirm(`Delete booking for ${passengerName}?`)) {
+            return;
+        }
+
+        const response = await fetch(
+            `/api/bookings/${encodeURIComponent(booking.id)}`,
+            { method: "DELETE" }
+        );
+
+        if (!response.ok) {
+            const result = await response.json();
+            throw new Error(result.message || "Failed to delete booking.");
+        }
+
+        await loadBookings(currentPage);
+    }
+
+    applyFiltersButton.addEventListener("click", () => {
+        currentFilters = {
+            ticketClass: ticketClassFilter.value,
+            startDate: startDateFilter.value,
+            endDate: endDateFilter.value
+        };
+
+        loadBookings(1);
+    });
+
+    clearFiltersButton.addEventListener("click", () => {
+        ticketClassFilter.value = "";
+        startDateFilter.value = "";
+        endDateFilter.value = "";
+
+        currentFilters = {
+            ticketClass: "",
+            startDate: "",
+            endDate: ""
+        };
+
+        loadBookings(1);
+    });
+
+    previousButton.addEventListener("click", () => {
+        if (currentPage > 1) {
+            loadBookings(currentPage - 1);
+        }
+    });
+
+    nextButton.addEventListener("click", () => {
+        loadBookings(currentPage + 1);
+    });
+
+    container.addEventListener("click", async (event) => {
+        const button = event.target.closest("button[data-action]");
+
+        if (!button) {
+            return;
+        }
+
+        const card = button.closest("[data-booking-id]");
+        const bookingId = card?.dataset.bookingId;
+        const booking = bookingsById.get(bookingId);
+
+        if (!booking) {
+            if (button.dataset.action === "cancel") {
+                loadBookings(currentPage);
+            }
+            return;
+        }
+
+        if (button.dataset.action === "edit") {
+            showEditor(card, booking);
+        } else if (button.dataset.action === "delete") {
+            try {
+                await deleteBooking(booking);
+            } catch (error) {
+                console.error("Error deleting booking:", error);
+
+                window.alert(
+                    error.message || "Unable to delete booking. Please try again."
+                );
+            }
+        }
+    });
+
+    loadBookings(currentPage);
+})();
 </script>
 
 <%- include('./partials/footer') %>
-
