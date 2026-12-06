@@ -8,7 +8,7 @@ import { getStationById } from '../models/stations.js';
 const getAllTrips = async (req, res) => {
     try {
         const trips = await tripModel.getAllTrips();
-        return res.status(200).json(trips);
+        return res.status(200).json({trips: trips});
     } catch (error) {
         console.error('Error fetching all trips:', error);
         return res.status(500).json({ message: 'Internal server error' });
