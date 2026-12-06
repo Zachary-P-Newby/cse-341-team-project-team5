@@ -16,7 +16,7 @@ import {
 } from "../controllers/bookings.js";
 
 // used ai
-import { getAllTrips, getTripById } from '../controllers/trips.js';
+import { getTripById, getAllPaginatedTrips } from '../controllers/trips.js';
 import { getAllStations, getStationById } from '../controllers/stations.js';
 
 const router = Router();
@@ -311,15 +311,50 @@ router.delete("/bookings/:bookingId",requireApiLogin, deleteBooking);
  *     description: Returns a JSON array of all available trips. Returns an empty array if no trips exist.
  *     tags:
  *       - Trips
+ *     parameters:
+ *       - in: query
+ *         name: page
+ *         schema:
+ *           type: integer
+ *           minimum: 1
+ *           default: 1
+ *         description: Page number for pagination
+ *       - in: query
+ *         name: limit
+ *         schema:
+ *           type: integer
+ *           minimum: 1
+ *           default: 10
+ *         description: Number of trips to return per page
  *     responses:
  *       200:
- *         description: A list of trips
+ *         description: A paginated list of trips
  *         content:
  *           application/json:
  *             schema:
- *               type: array
- *               items:
- *                 $ref: '#/components/schemas/Trip'
+ *               type: object
+ *               properties:
+ *                 data:
+ *                   type: array
+ *                   items:
+ *                     $ref: '#/components/schemas/Trip'
+ *                 pagination:
+ *                   type: object
+ *                   properties:
+ *                     page:
+ *                       type: integer
+ *                     limit:
+ *                       type: integer
+ *                     totalTrips:
+ *                       type: integer
+ *                     totalPages:
+ *                       type: integer
+ *                     hasNextPage:
+ *                       type: boolean
+ *                     hasPrevPage:
+ *                       type: boolean
+ *       400:
+ *         description: Invalid pagination parameters
  *       500:
  *         description: Internal server error
  *         content:
@@ -331,7 +366,7 @@ router.delete("/bookings/:bookingId",requireApiLogin, deleteBooking);
  *                   type: string
  *                   example: Internal server error
  */
-router.get('/trips', getAllTrips);
+router.get('/trips', getAllPaginatedTrips);
 
 /**
  * @swagger
