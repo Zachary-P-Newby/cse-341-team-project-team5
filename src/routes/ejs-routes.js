@@ -1,53 +1,131 @@
-import { Router } from 'express';
-import railTripsRouter from './trips.js';
-import {trainsPage } from './trains.js';
-import {processRegisterForm, processLoginForm, processLogout} from '../controllers/users.js';
-import { adminDashboard, accountPage } from './accounts.js';
-import { homePage, aboutPage, testErrorPage, registerPage, loginPage } from './index.js';
-import { requirePageLogin, requirePageRole } from '../middleware/auth.js';
+import { Router } from "express";
+
+import railTripsRouter from "./trips.js";
+import { trainsPage } from "./trains.js";
+
+import {
+  processRegisterForm,
+  processLoginForm,
+  processLogout,
+} from "../controllers/users.js";
+
+import { adminDashboard, accountPage } from "./accounts.js";
+
+import {
+  homePage,
+  aboutPage,
+  testErrorPage,
+  registerPage,
+  loginPage,
+} from "./index.js";
+
+import {
+  requirePageLogin,
+  requirePageRole,
+} from "../middleware/auth.js";
+
 import { bookingsAdminPage } from "../controllers/bookings.js";
 
 const router = Router();
 
-
-
 // Home page
-router.get('/', homePage);
+router.get("/", homePage);
 
 // About page
-router.get('/about', aboutPage);
+router.get("/about", aboutPage);
 
 // Trains page
-router.get('/trains', trainsPage);
+router.get("/trains", trainsPage);
 
-
-//register
-router.get('/register', registerPage);
+// Registration
+router.get("/register", registerPage);
 router.post("/register", processRegisterForm);
 
-//login
+// Login
 router.get("/login", loginPage);
 router.post("/login", processLoginForm);
 
-//logout
+// Logout
 router.get("/logout", processLogout);
 
-//account
-router.get("/account", requirePageLogin, accountPage)
+// Account
+router.get("/account", requirePageLogin, accountPage);
 
-//admin
-router.get("/admin/dashboard", requirePageLogin, requirePageRole("admin"), adminDashboard);
+// Admin dashboard
+router.get(
+  "/admin/dashboard",
+  requirePageLogin,
+  requirePageRole("admin"),
+  adminDashboard
+);
 
-// Rail trips
-router.use('/trips', railTripsRouter);
-
-// Test 500 error page
-router.get('/500', testErrorPage);
+// Standard user dashboard
+router.get(
+  ["/dashboard", "/standard-user/dashboard"],
+  requirePageLogin,
+  (req, res) => {
+    res.render("standard-user/dashboard", {
+      title: "Dashboard",
+      user: req.user || req.session?.user,
+    });
+  }
+);
 
 // Booking administration page
-router.get("/bookings", requirePageLogin, bookingsAdminPage);
+router.get(
+  "/booking",
+  requirePageLogin,
+  requirePageRole("admin"),
+  (req, res) => {
+    res.render("admin/booking", {
+      title: "Booking Admin",
+      user: req.user || req.session?.user,
+    });
+  }
+);
+
+// User administration page
+router.get(
+  "/user",
+  requirePageLogin,
+  requirePageRole("admin"),
+  (req, res) => {
+    res.render("admin/user", {
+      title: "User Admin",
+      user: req.user || req.session?.user,
+    });
+  }
+);
+
+// Rail trips
+router.use("/trips", railTripsRouter);
+
+// Test error page
+router.get("/500", testErrorPage);
+
+// Bookings administration page
+router.get(
+  "/bookings",
+  requirePageLogin,
+  bookingsAdminPage
+);
 
 // Keep the previous Week 03 URL working.
-router.get("/bookings-admin", requirePageLogin, bookingsAdminPage);
+router.get(
+  "/bookings-admin",
+  requirePageLogin,
+  bookingsAdminPage
+);
+
+// User administration page
+router.get(
+  "/users-admin",
+  requirePageLogin,
+  (req, res) => {
+    return res.render("users/admin", {
+      title: "User Administration",
+    });
+  }
+);
 
 export default router;

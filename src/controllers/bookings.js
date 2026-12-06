@@ -1,35 +1,127 @@
 import {
-    getAllBookings as findAllBookings,
-    createBooking
+  getAllBookings as findAllBookings,
+  getBookingsByEmail as findBookingsByEmail,
+  createBooking,
+  updateBookingById as findAndUpdateBooking,
+  deleteBookingById as removeBookingById,
+  getPaginatedBookings,
 } from "../models/bookings.js";
 
-import { getDb } from '../db/connect.js'; 
-
-import { generateBookingCode } from '../includes/helpers.js';
-import { getPaginatedBookings } from "../models/bookings.js";
-
+import { getDb } from "../db/connect.js";
+import { generateBookingCode } from "../includes/helpers.js";
 
 const getAllBookings = async (req, res) => {
+  try {
+    let bookings;
 
-    try {
-        const Allbookings = await findAllBookings();
-        return res.status(200).json(Allbookings);
-    } catch (error) {
-        console.log("Error fetching bookings:", error);
-
-        return res.status(500).json(
-            { message: "Unable to fetch bookings" }
-        );
+    if (req.user?.role === "admin") {
+      bookings = await findAllBookings();
+    } else {
+      bookings = req.user?.email
+        ? await findBookingsByEmail(req.user.email)
+        : [];
     }
+
+    return res.status(200).json(bookings);
+  } catch (error) {
+    console.error("Error fetching bookings:", error);
+
+    return res.status(500).json({
+      message: "Unable to fetch bookings.",
+    });
+  }
 };
 
+const showAllBookings = async (req, res) => {
+  const filters = {
+    page: req.query.page || "1",
+    limit: req.query.limit || "10",
+    ticketClass: req.query.ticketClass || "",
+    startDate: req.query.startDate || "",
+    endDate: req.query.endDate || "",
+  };
 
+  return res.render("bookings", {
+    title: "Bookings Administration",
+    filters,
+  });
+};
+
+const updateBooking = async (req, res) => {
+  try {
+    if (!req.body || Object.keys(req.body).length === 0) {
+      return res.status(400).json({
+        message: "Booking update data is required.",
+      });
+    }
+
+    const isAdmin = req.user?.role === "admin";
+    const email = isAdmin ? undefined : req.user?.email;
+
+    if (!isAdmin && !email) {
+      return res.status(403).json({
+        message: "Booking ownership could not be verified.",
+      });
+    }
+
+    const updatedBooking = await findAndUpdateBooking(
+      req.params.bookingId,
+      req.body,
+      email
+    );
+
+    if (!updatedBooking) {
+      return res.status(404).json({
+        message: "Booking not found or not accessible to this user.",
+      });
+    }
+
+    return res.status(200).json(updatedBooking);
+  } catch (error) {
+    console.error("Error updating booking:", error);
+
+    return res.status(500).json({
+      message: "Unable to update booking.",
+    });
+  }
+};
+
+const deleteBooking = async (req, res) => {
+  try {
+    const isAdmin = req.user?.role === "admin";
+    const email = isAdmin ? undefined : req.user?.email;
+
+    if (!isAdmin && !email) {
+      return res.status(403).json({
+        message: "Booking ownership could not be verified.",
+      });
+    }
+
+    const deletedBooking = await removeBookingById(
+      req.params.bookingId,
+      email
+    );
+
+    if (!deletedBooking) {
+      return res.status(404).json({
+        message: "Booking not found or not accessible to this user.",
+      });
+    }
+
+    return res.status(204).end();
+  } catch (error) {
+    console.error("Error deleting booking:", error);
+
+    return res.status(500).json({
+      message: "Unable to delete booking.",
+    });
+  }
+};
 
 const processBookingRequest = async (req, res) => {
   try {
     let passengers = req.body.passengers || [];
 
-    // Normalize passengers in case the form submits an object.
     if (!Array.isArray(passengers)) {
       passengers = Object.values(passengers);
     }
@@ -58,32 +150,53 @@ const processBookingRequest = async (req, res) => {
   }
 };
 
-
-
 const bookingPage = async (req, res) => {
+  try {
     const { scheduleId } = req.params;
 
     const db = getDb();
-    const schedule = await db.collection('schedules').findOne({ id: Number(scheduleId) });
-    const trip = await db.collection('trips').findOne({ id: schedule.tripId });
-    const ticketClasses = await db.collection('ticketClasses').find({}).toArray();
-    const ticketOptions = ticketClasses.map((ticketClass) => ({
-        class: ticketClass.class,
-        name: ticketClass.name,
-        price: trip.distance * ticketClass.pricePerKm,
-        amenities: ticketClass.amenities,
-        description: ticketClass.description
-    }));
-    const tripDistance = trip.distance
 
-    res.render('trips/book', {
-        title: 'Book Trip',
-        schedule,
-        ticketOptions,
-        tripDistance
+    const schedule = await db.collection("schedules").findOne({
+      id: Number(scheduleId),
     });
-};
 
+    if (!schedule) {
+      return res.status(404).send("Schedule not found.");
+    }
+
+    const trip = await db.collection("trips").findOne({
+      id: schedule.tripId,
+    });
+
+    if (!trip) {
+      return res.status(404).send("Trip not found.");
+    }
+
+    const ticketClasses = await db
+      .collection("ticketClasses")
+      .find({})
+      .toArray();
+
+    const ticketOptions = ticketClasses.map((ticketClass) => ({
+      class: ticketClass.class,
+      name: ticketClass.name,
+      price: trip.distance * ticketClass.pricePerKm,
+      amenities: ticketClass.amenities,
+      description: ticketClass.description,
+    }));
+
+    return res.render("trips/book", {
+      title: "Book Trip",
+      schedule,
+      ticketOptions,
+      tripDistance: trip.distance,
+    });
+  } catch (error) {
+    console.error("Error loading booking page:", error);
+
+    return res.status(500).send("Unable to load booking page.");
+  }
+};
 
 export async function getPaginatedBookingsController(req, res) {
   try {
@@ -93,11 +206,21 @@ export async function getPaginatedBookingsController(req, res) {
     const sort = req.query.sort || "createdAt";
     const order = req.query.order || "desc";
 
-    const ticketClass = req.query.ticketClass?.trim() || "";
-    const startDate = req.query.startDate || "";
-    const endDate = req.query.endDate || "";
+    const ticketClass =
+      typeof req.query.ticketClass === "string"
+        ? req.query.ticketClass.trim()
+        : "";
 
-    // Validate pagination.
+    const startDate =
+      typeof req.query.startDate === "string"
+        ? req.query.startDate
+        : "";
+
+    const endDate =
+      typeof req.query.endDate === "string"
+        ? req.query.endDate
+        : "";
+
     if (!Number.isInteger(page) || page < 1) {
       return res.status(400).json({
         message: "Page must be a positive integer.",
@@ -110,7 +233,6 @@ export async function getPaginatedBookingsController(req, res) {
       });
     }
 
-    // Validate sorting.
     if (!["createdAt", "id"].includes(sort)) {
       return res.status(400).json({
         message: "Invalid sort field.",
@@ -123,9 +245,10 @@ export async function getPaginatedBookingsController(req, res) {
       });
     }
 
-    // Validate date format.
     const isValidDate = (date) => {
-      if (!date) return true;
+      if (!date) {
+        return true;
+      }
 
       if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) {
         return false;
@@ -133,8 +256,10 @@ export async function getPaginatedBookingsController(req, res) {
 
       const parsed = new Date(`${date}T00:00:00.000Z`);
 
-      return !Number.isNaN(parsed.getTime()) &&
-        parsed.toISOString().slice(0, 10) === date;
+      return (
+        !Number.isNaN(parsed.getTime()) &&
+        parsed.toISOString().slice(0, 10) === date
+      );
     };
 
     if (!isValidDate(startDate) || !isValidDate(endDate)) {
@@ -149,12 +274,22 @@ export async function getPaginatedBookingsController(req, res) {
       });
     }
 
+    const isAdmin = req.user?.role === "admin";
+    const email = isAdmin ? "" : req.user?.email;
+
+    if (!isAdmin && !email) {
+      return res.status(403).json({
+        message: "Booking ownership could not be verified.",
+      });
+    }
+
     const result = await getPaginatedBookings({
       page,
       limit,
       sort,
       order,
       filters: {
+        email,
         ticketClass,
         startDate,
         endDate,
@@ -163,7 +298,6 @@ export async function getPaginatedBookingsController(req, res) {
 
     return res.status(200).json({
       data: result.data,
-
       query: {
         ticketClass,
         startDate,
@@ -171,7 +305,6 @@ export async function getPaginatedBookingsController(req, res) {
         sort,
         order,
       },
-
       pagination: {
         page,
         limit,
@@ -190,26 +323,26 @@ export async function getPaginatedBookingsController(req, res) {
   }
 }
 
-
 export function bookingsAdminPage(req, res) {
+  const filters = {
+    page: req.query.page || "1",
+    limit: req.query.limit || "10",
+    ticketClass: req.query.ticketClass || "",
+    startDate: req.query.startDate || "",
+    endDate: req.query.endDate || "",
+  };
+
   return res.render("bookings", {
     title: "Bookings Administration",
-    filters: {
-      page: req.query.page || "1",
-      limit: req.query.limit || "10",
-      ticketClass: req.query.ticketClass || "",
-      startDate: req.query.startDate || "",
-      endDate: req.query.endDate || "",
-    },
+    filters,
   });
 }
 
-
-
 export {
-    getAllBookings,
-    processBookingRequest,
-    bookingPage
-}
-
-
+  getAllBookings,
+  processBookingRequest,
+  bookingPage,
+  showAllBookings,
+  updateBooking,
+  deleteBooking,
+};

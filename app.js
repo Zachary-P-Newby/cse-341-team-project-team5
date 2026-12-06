@@ -19,6 +19,10 @@ const __dirname = Path.dirname(__filename);
 
 
 const app = express();
+//Added this line so that I could run the program
+app.locals.NODE_ENV = process.env.NODE_ENV?.toLowerCase() || 'production';
+app.locals.isUserLoggedIn = false;
+app.locals.flash = () => ({});
 
 
 app.use('/api-docs', swaggerUi.serve, swaggerUi.setup(swaggerDocument));
@@ -37,6 +41,14 @@ app.use(session({
     rolling: true,
     cookie: {maxAge: 60 * 60 * 1000} //session expires after 1 hour of inactivity
 }));
+
+// Make login information available to all EJS views.
+app.use((req, res, next) => {
+    res.locals.isUserLoggedIn = Boolean(req.session?.user);
+    res.locals.currentUser = req.session?.user || null;
+
+    next();
+});
 
 
 app.use(loadSessionUser);
