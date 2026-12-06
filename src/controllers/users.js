@@ -45,7 +45,7 @@ export async function processLoginForm(req, res){
     if (!formData.email || !formData.password) {
         
         req.flash("error","Missing Fields - Fill Out All Fields");
-        return res.redirect("/login");
+        return res.status(401).redirect("/login");
     }
 
 
@@ -53,7 +53,7 @@ export async function processLoginForm(req, res){
         const user = await findUserByEmail(formData.email);
         if (!user) {
             req.flash("error","User Not Found");
-            return res.redirect("/login");
+            return res.status(404).redirect("/login");
         }
 
 
@@ -61,7 +61,7 @@ export async function processLoginForm(req, res){
         if (!isMatch) {
 
             req.flash("error","Invalid Password");
-            return res.redirect("/login");
+            return res.status(401).redirect("/login");
         }
 
         // In the successful-login branch of the login controller
@@ -76,16 +76,16 @@ export async function processLoginForm(req, res){
         req.flash("success", "Logged In");
 
         if (roleName === 'admin') {
-            return res.redirect('/admin/dashboard');
+            return res.status(200).redirect('/admin/dashboard');
         } else {
-            return res.redirect('/standard-user/dashboard');
+            return res.status(200).redirect('/standard-user/dashboard');
         }
 
     }catch(error){
         console.error("Error during login:", error);
 
         req.flash("error","Internal Service Error - Could Not Log In");
-        return res.redirect("/login");
+        return res.status(500).redirect("/login");
     }
 }
 export async function processLogout(req, res){
