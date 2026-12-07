@@ -4,5 +4,11 @@
         "email": "example@example.com",
         "passwordHash": "This is definately a hash",
         "role": "customer"
+    },
+    {
+        "name":"administrator",
+        "email": "admin@example.com",
+        "passwordHash": "$2b$12$R3ifaNkj9T9ISFX12a9irOeL4Dob/x2b1rOFrt9wmNncrrfQKWa0a",
+        "role":"admin"
     }
 ]

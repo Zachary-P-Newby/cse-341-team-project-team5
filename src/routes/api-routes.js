@@ -58,6 +58,7 @@ import {
   getAllTicketClasses,
   getTicketClassesForDay,
 } from "../controllers/ticket-classes.js";
+import { processApiLogin } from '../controllers/users.js';
 
 
 /**
@@ -655,5 +656,38 @@ router.put("/users/:id", requireApiLogin, updateUserById);
  */
 router.delete("/users/:id", requireApiLogin, deleteUserById);
 
+/**
+ * @swagger
+ * /api/login:
+ *   post:
+ *     summary: Log in
+ *     tags:
+ *       - Users
+ *     requestBody:
+ *       required: true
+ *       content:
+ *         application/json:
+ *           schema:
+ *             type: object
+ *             required:
+ *               - email
+ *               - password
+ *             properties:
+ *               email:
+ *                 type: string
+ *                 format: email
+ *               password:
+ *                 type: string
+ *     responses:
+ *       200:
+ *         description: Successful login
+ *       401:
+ *         description: Missing fields or invalid password
+ *       404:
+ *         description: User not found
+ *       500:
+ *         description: Internal server error
+ */
+router.post("/login", processApiLogin);
 
 export default router;

@@ -88,6 +88,52 @@ export async function processLoginForm(req, res){
         return res.status(500).redirect("/login");
     }
 }
+
+export async function processApiLogin(req, res){
+    const formData = req.body;
+
+    //validation
+    if (!formData.email || !formData.password) {
+        return res.status(401).json({message: "Missing Fields - Provide All Required Fields"});
+    }
+
+
+    try{
+        const user = await findUserByEmail(formData.email);
+        if (!user) {
+            return res.status(404).json({message: "User Not Found"});
+        }
+
+
+        const isMatch = await verifyPassword(formData.password, user.passwordHash);
+        if (!isMatch) {
+            return res.status(401).json({message: "Invalid Password"});
+        }
+
+        // In the successful-login branch of the login controller
+        const roleName = user.role?.name || user.role;
+        
+        req.session.user = {
+        id: user._id.toString(),
+        name: user.name,
+        email: user.email,
+        role: roleName // for example, 'customer' or 'admin'
+        };
+
+
+        if (roleName === 'admin') {
+            return res.status(200).json({message: "Logged In - Admin"});
+        } else {
+            return res.status(200).json({message: "Logged In - Customer"});
+        }
+
+    }catch(error){
+        console.error("Error during login:", error);
+
+        return res.status(500).json({message: "Internal Service Error - Could Not Log In"});
+    }
+}
+
 export async function processLogout(req, res){
     if (req.session.user) {
         delete req.session.user;

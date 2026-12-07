@@ -17,8 +17,8 @@ function paginateTripData(data, page=1, query=null, region=null, season=null, li
     data: data.slice((page - 1) * limit, page * limit),
     query: {search: query ?? "", region: region ?? "No Filter", season: season ?? "No Filter"},
     pagination: {
-      page: page,
-      limit: limit,
+      page: parseInt(page),
+      limit: parseInt(limit),
       totalItems: totalItems,
       totalPages: totalPages,
       hasNextPage: hasNextPage,
@@ -119,6 +119,22 @@ const createTrip = async (req, res) => {
 
         console.error("Error creating trip:", error);
         return res.status(500).json({ message: "Unable to create trip" });
+    }
+};
+
+// GET /api/trips/:id returns a json object
+const getTripById = async (req, res) => {
+    try {
+        const { id } = req.params;
+        const trip = await tripModel.getTripById(id);
+        if (!trip) {
+            return res.status(404).json({ message: 'Trip not found' });
+        }
+
+        return res.status(200).json(trip);
+    } catch (error) {
+        console.error(`Error fetching trip with id "${req.params.id}":`, error);
+        return res.status(500).json({ message: 'Internal server error' });
     }
 };
 
@@ -251,21 +267,6 @@ const deleteTrip = async (req, res) => {
     }
 };
 
-// GET /api/trips/:id returns a json object
-const getTripById = async (req, res) => {
-    try {
-        const { id } = req.params;
-        const trip = await tripModel.getTripById(id);
-        if (!trip) {
-            return res.status(404).json({ message: 'Trip not found' });
-        }
-
-        return res.status(200).json(trip);
-    } catch (error) {
-        console.error(`Error fetching trip with id "${req.params.id}":`, error);
-        return res.status(500).json({ message: 'Internal server error' });
-    }
-};
 
 const renderTripDetailsPage = async (req, res, next) => {
     try {
