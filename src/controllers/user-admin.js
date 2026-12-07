@@ -43,7 +43,7 @@ function paginateData(data, page=1, query="", role=null) {
 export async function getUsers(req, res) {
   
   const page = req.query.page;
-  const query = req.query.query
+  const query = req.query.query;
   const role = req.query.role;
   
   try {

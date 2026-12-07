@@ -81,7 +81,7 @@
   const userSearchForm = document.getElementById("user-search-form");
 
   const params = new URLSearchParams(window.location.search);
-  const page = params.get('page');
+  
 
   function showMessage(text, isError = false) {
     message.textContent = text;
@@ -219,6 +219,7 @@
       if (role && role !== "none") rawQueryParams.role = role;
       
       const queryParams = stringifyQueryParams(rawQueryParams);
+      
       await loadUsers(queryParams);
     });
 
@@ -246,6 +247,7 @@
     
     if(role == "none") {
       const queryParams = stringifyQueryParams({ query, page: page ?? 1 });
+      
       await loadUsers(queryParams);
     }else{
       const queryParams = stringifyQueryParams({ query, role: role, page: page ?? 1 });
@@ -254,7 +256,30 @@
     
   });
 
-  
+  const page = params.get('page') ?? 1;
+  const role = params.get('role') ?? null;
+  const query = params.get("search") ?? null;
 
-  loadUsers(`page=${page ?? 1}`);
+
+  let queryParamContainer = {};
+  
+  if(query){
+    queryParamContainer.query = query;
+  }
+
+  if(role){
+    queryParamContainer.role = role;
+  }
+
+  if(page){
+    queryParamContainer.page = page;
+  }
+
+  
+  const queryParams = stringifyQueryParams(queryParamContainer);
+
+  loadUsers(queryParams);
 </script>
+
+
+<%- include('../partials/footer') %>

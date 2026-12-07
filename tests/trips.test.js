@@ -1,9 +1,7 @@
 import { describe, expect, test } from 'vitest';
 import request from 'supertest';
 import app from '../app.js';
-import { getDb } from '../src/db/connect.js';
 import tripsSeedData from '../src/db/seeds/trips.json';
-import { response } from 'express';
 /**
  * Trips API Tests
  * Zachary-P-Newby
@@ -26,8 +24,8 @@ describe("GET /api/trips", ()=>{
         //define what we expect the response to contain AKA what we are testing for
         expect(response.status).toBe(200);
         expect(response.headers['content-type']).toContain('application/json');
-        expect(response.body).toHaveProperty('trips');
-        expect(response.body.trips).toBeInstanceOf(Array);
+        expect(response.body).toHaveProperty('data');
+        expect(response.body.data).toBeInstanceOf(Array);
     })
 
     test("Returns the trips from the seed data", async () =>{
@@ -38,8 +36,8 @@ describe("GET /api/trips", ()=>{
 
         //define what we expect the response to contain AKA what we are testing for
         expect(response.status).toBe(200);
-        expect(response.body).toHaveProperty('trips');
-        expect(response.body.trips).toBeInstanceOf(Array);
+        expect(response.body).toHaveProperty('data');
+        expect(response.body.data).toBeInstanceOf(Array);
         
         tripsSeedData.forEach((trip)=>{
             expect(response.body.trips).toEqual(
