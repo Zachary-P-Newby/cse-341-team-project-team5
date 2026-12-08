@@ -1,79 +1,214 @@
 <%- include('../partials/header') %>
 <h1><%- title %></h1>
 
-<div id="filters">
-    Search by Region:
-    <select id="region-filter">
-        <option value="all">All Regions</option>
-        <% regions.forEach((region) => { %>
-            <option value="<%= region %>" <%= query.region === region ? 'selected' : '' %>><%= region.charAt(0).toUpperCase() + region.slice(1) %></option>
-        <% }); %>
-    </select>
+<div id="trip-list-controls">
+    <div id="trip-pagination-container"></div>
+    <form id="trip-search-form">
+        <label for="trip-search-input">Search trips:</label>
+        <input type="search" id="trip-search-input" name="query" placeholder="Search by name or description">
 
-    Search by Season:
-    <select id="season-filter">
-        <option value="all">Any Season</option>
-        <% seasons.forEach((season) => { %>
-            <option value="<%= season %>" <%= query.season === season ? 'selected' : '' %>><%= season.charAt(0).toUpperCase() + season.slice(1) %></option>
-        <% }); %>
-    </select>
+        <label for="region-filter">Region:</label>
+        <select id="region-filter" name="region">
+            <option value="all">All Regions</option>
+            <option value="central">Central</option>
+            <option value="northern">Northern</option>
+            <option value="kansai">Kansai</option>
+            <option value="hokkaido">Hokkaido</option>
+        </select>
+
+        <label for="season-filter">Season:</label>
+        <select id="season-filter" name="season">
+            <option value="all">Any Season</option>
+            <option value="autumn">Autumn</option>
+            <option value="summer">Summer</option>
+            <option value="spring">Spring</option>
+            <option value="winter">Winter</option>
+        </select>
+
+        <button type="submit">Search</button>
+    </form>
 </div>
 
-<div class="routes-grid">
-    <% trips.forEach(trip => { %>
-        <div class="route-card <%= trip.region %>">
+<div class="routes-grid" id="trips-list">
+
+</div>
+
+<template id="trip-list-card-template">
+    <article class="route-card">
             <div class="route-header">
-                <h2 class="route-name"><%= trip.name %></h2>
-                <span class="route-region"><%= trip.region %></span>
+                <h2 class="route-name"></h2>
+                <span class="route-region"></span>
             </div>
 
             <div class="station-info">
                 <div class="station">
                     <div class="station-type">From:</div>
-                    <div class="station-name"><%= trip.startStation %></div>
+                    <div class="station-name start-station-name"></div>
                 </div>
                 <div class="route-arrow">&#8594;</div>
                 <div class="station">
                     <div class="station-type">To:</div>
-                    <div class="station-name"><%= trip.endStation %></div>
+                    <div class="station-name end-station-name"></div>
                 </div>
             </div>
 
             <div class="route-details">
                 <div class="detail-item">
                     <span class="detail-icon">&#128337;</span>
-                    <span><span class="detail-label">Duration:</span> <%= trip.duration %></span>
+                    <span><span class="detail-label">Duration:</span> <span class="trip-duration"></span></span>
                 </div>
                 <div class="detail-item">
                     <span class="detail-icon">&#128205;</span>
-                    <span><span class="detail-label">Distance:</span> <%= trip.distance %>km</span>
+                    <span><span class="detail-label">Distance:</span> <span class="trip-distance"></span>km</span>
                 </div>
                 <div class="detail-item">
-                    <span class="season-badge season-<%= trip.bestSeason %>">
-                        Best in <%= trip.bestSeason %>
-                    </span>
+                    <span class="season-badge-"></span>
                 </div>
             </div>
 
-            <div class="route-description">
-                <%= trip.description %>
-            </div>
+            <div class="route-description"></div>
 
             <div class="highlights">
                 <div class="highlights-list">
-                    <% trip.highlights.forEach(highlight => { %>
-                        <span class="highlight-tag"><%= highlight %></span>
-                    <% }); %>
+
                 </div>
             </div>
                 
             <div class="route-actions">
-                <a href="/trips/<%= trip.id %>" class="view-details-btn">
-                    View Details &amp; Book &#8594;
-                </a>
+                
             </div>
-        </div>
-    <% }); %>
-</div>
+        </article>
+</template>
+
+<template id="trip-pagination-template">
+    <div class="pagination-controls">
+        <button type="button" class="prev-page-btn">Previous</button>
+        <span class="page-info"></span>
+        <button type="button" class="next-page-btn">Next</button>
+    </div>
+</template>
+
+<script>
+    const tripsList = document.getElementById("trips-list");
+    const tripCardTemplate = document.getElementById("trip-list-card-template");
+    const paginationContainer = document.getElementById("trip-pagination-container");
+    const paginationTemplate = document.getElementById("trip-pagination-template");
+    const tripSearchForm = document.getElementById("trip-search-form");
+    const searchInput = document.getElementById("trip-search-input");
+    const regionFilter = document.getElementById("region-filter");
+    const seasonFilter = document.getElementById("season-filter");
+
+    function buildQueryParams(page) {
+        const queryParams = new URLSearchParams({ page: String(page) });
+        const query = searchInput.value.trim();
+
+        if (query) queryParams.set("query", query);
+        if (regionFilter.value !== "all") queryParams.set("region", regionFilter.value);
+        if (seasonFilter.value !== "all") queryParams.set("season", seasonFilter.value);
+
+        return queryParams.toString();
+    }
+
+    async function loadTrips(queryParams) {
+        tripsList.replaceChildren();
+        paginationContainer.replaceChildren();
+
+        const url = `/api/trips${queryParams ? `?${queryParams}` : ""}`;
+
+        try {
+            const response = await fetch(url);
+
+            if (!response.ok) {
+                throw new Error("Unable to retrieve trips");
+            }
+
+            if (response.status === 204) {
+                tripsList.textContent = "No trips found.";
+                return;
+            }
+
+            const jsonResponse = await response.json();
+
+            if (jsonResponse.data.length === 0) {
+                tripsList.textContent = "No trips found.";
+                return;
+            }
+
+            for (const trip of jsonResponse.data) {
+                const card = document.importNode(tripCardTemplate.content, true);
+                const routeCard = card.querySelector(".route-card");
+
+                routeCard.classList.add(trip.region);
+                card.querySelector(".route-name").textContent = trip.name;
+                card.querySelector(".route-region").textContent = trip.region;
+                card.querySelector(".start-station-name").textContent = trip.startStation;
+                card.querySelector(".end-station-name").textContent = trip.endStation;
+                card.querySelector(".trip-duration").textContent = trip.duration;
+                card.querySelector(".trip-distance").textContent = trip.distance;
+
+                const seasonBadge = card.querySelector(".season-badge-");
+                seasonBadge.textContent = `Best in ${trip.bestSeason}`;
+                seasonBadge.classList.add(`season-${trip.bestSeason}`);
+                card.querySelector(".route-description").textContent = trip.description;
+
+                const highlightsList = card.querySelector(".highlights-list");
+                for (const highlight of trip.highlights ?? []) {
+                    const tag = document.createElement("span");
+                    tag.className = "highlight-tag";
+                    tag.textContent = highlight;
+                    highlightsList.append(tag);
+                }
+
+                const detailsLink = document.createElement("a");
+                detailsLink.href = `/trips/${encodeURIComponent(trip.id)}`;
+                detailsLink.className = "view-details-btn";
+                detailsLink.textContent = "View Details & Book";
+                card.querySelector(".route-actions").append(detailsLink);
+
+                tripsList.append(card);
+            }
+
+            updatePaginationControls(jsonResponse.pagination);
+        } catch (error) {
+            console.error(error);
+            tripsList.textContent = "Unable to load trips";
+        }
+    }
+
+    function updatePaginationControls(pagination) {
+        if (!pagination || pagination.totalPages < 1) return;
+
+        const controlsFragment = document.importNode(paginationTemplate.content, true);
+        const controls = controlsFragment.querySelector(".pagination-controls");
+        const previousButton = controls.querySelector(".prev-page-btn");
+        const nextButton = controls.querySelector(".next-page-btn");
+
+        controls.querySelector(".page-info").textContent =
+            `Page ${pagination.page} of ${pagination.totalPages}`;
+        previousButton.disabled = !pagination.hasPrevPage;
+        nextButton.disabled = !pagination.hasNextPage;
+
+        previousButton.addEventListener("click", () => {
+            loadTrips(buildQueryParams(Number(pagination.page) - 1));
+        });
+        nextButton.addEventListener("click", () => {
+            loadTrips(buildQueryParams(Number(pagination.page) + 1));
+        });
+
+        paginationContainer.append(controlsFragment);
+    }
+
+    tripSearchForm.addEventListener("submit", (event) => {
+        event.preventDefault();
+        loadTrips(buildQueryParams(1));
+    });
+
+    const initialParams = new URLSearchParams(window.location.search);
+    searchInput.value = initialParams.get("query") ?? initialParams.get("search") ?? "";
+    regionFilter.value = initialParams.get("region") ?? "all";
+    seasonFilter.value = initialParams.get("season") ?? "all";
+    const initialPage = Number.parseInt(initialParams.get("page") ?? "1", 10);
+    loadTrips(buildQueryParams(Number.isInteger(initialPage) && initialPage > 0 ? initialPage : 1));
+</script>
 
 <%- include('../partials/footer') %>

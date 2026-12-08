@@ -15,8 +15,15 @@ import {
   deleteBooking,
 } from "../controllers/bookings.js";
 
-import { getAllTrips, getTripById } from "../controllers/trips.js";
-import { getAllStations, getStationById } from "../controllers/stations.js";
+// used ai
+import {
+  createTrip,
+  deleteTrip as deleteTripById,
+  getAllTrips,
+  getTripById,
+  updateTrip as updateTripById,
+} from '../controllers/trips.js';
+import { getAllStations, getStationById } from '../controllers/stations.js';
 
 import {
   getAllTicketClasses,
@@ -38,7 +45,15 @@ const router = Router();
  *       500:
  *         description: Failed to retrieve trains
  */
-router.get("/trains", trainsApi);
+router.get('/trains', trainsApi);
+
+
+import {
+  getAllTicketClasses,
+  getTicketClassesForDay,
+} from "../controllers/ticket-classes.js";
+import { processApiLogin } from '../controllers/users.js';
+
 
 /**
  * @swagger
@@ -300,7 +315,7 @@ router.delete(
  *       - Trips
  *     responses:
  *       200:
- *         description: A list of trips
+ *         description: Trips retrieved successfully
  *         content:
  *           application/json:
  *             schema:
@@ -311,6 +326,39 @@ router.delete(
  *         description: Internal server error
  */
 router.get("/trips", getAllTrips);
+
+/**
+ * @swagger
+ * /api/trips:
+ *   post:
+ *     summary: Create a trip
+ *     description: Creates a trip from the supplied trip data
+ *     tags:
+ *       - Trips
+ *     responses:
+ *       201:
+ *         description: Trip created successfully
+ *         content:
+ *           application/json:
+ *             schema:
+ *               type: object
+ *               properties:
+ *                 message:
+ *                   type: string
+ *                 id:
+ *                   type: string
+ *       500:
+ *         description: Internal server error
+ *         content:
+ *           application/json:
+ *             schema:
+ *               type: object
+ *               properties:
+ *                 message:
+ *                   type: string
+ *                   example: Internal server error
+ */
+router.post('/trips', requireApiLogin, requireApiRole("admin"), createTrip);
 
 /**
  * @swagger
@@ -335,6 +383,102 @@ router.get("/trips", getAllTrips);
  */
 router.get("/trips/:id", getTripById);
 
+
+/**
+ * @swagger
+ * /api/trips/{id}:
+ *   put:
+ *     summary: Update a trip
+ *     description: Updates the supplied fields for the trip matching this ID.
+ *     tags:
+ *       - Trips
+ *     parameters:
+ *       - in: path
+ *         name: id
+ *         required: true
+ *         schema:
+ *           type: string
+ *         description: Custom trip identifier (e.g., gorge-explorer)
+ *     responses:
+ *       200:
+ *         description: Trip updated successfully
+ *         content:
+ *           application/json:
+ *             schema:
+ *               type: object
+ *               properties:
+ *                 message:
+ *                   type: string
+ *                 trip:
+ *                   $ref: '#/components/schemas/Trip'
+ *       404:
+ *         description: Trip not found
+ *         content:
+ *           application/json:
+ *             schema:
+ *               type: object
+ *               properties:
+ *                 message:
+ *                   type: string
+ *                   example: Trip not found
+ *       500:
+ *         description: Internal server error
+ *         content:
+ *           application/json:
+ *             schema:
+ *               type: object
+ *               properties:
+ *                 message:
+ *                   type: string
+ *                   example: Internal server error
+ */
+router.put('/trips/:id', requireApiLogin, requireApiRole("admin"), updateTripById);
+
+
+/**
+ * @swagger
+ * /api/trips/{id}:
+ *   delete:
+ *     summary: Delete a trip
+ *     description: Deletes the trip matching this ID.
+ *     tags:
+ *       - Trips
+ *     parameters:
+ *       - in: path
+ *         name: id
+ *         required: true
+ *         schema:
+ *           type: string
+ *         description: Custom trip identifier (e.g., gorge-explorer)
+ *     responses:
+ *       204:
+ *         description: Trip deleted successfully
+ *       404:
+ *         description: Trip not found
+ *         content:
+ *           application/json:
+ *             schema:
+ *               type: object
+ *               properties:
+ *                 message:
+ *                   type: string
+ *                   example: Trip not found
+ *       500:
+ *         description: Internal server error
+ *         content:
+ *           application/json:
+ *             schema:
+ *               type: object
+ *               properties:
+ *                 message:
+ *                   type: string
+ *                   example: Internal server error
+ */
+router.delete('/trips/:id', requireApiLogin, requireApiRole("admin"), deleteTripById);
+
+
+
+// stations
 /**
  * @swagger
  * /api/stations:
@@ -406,7 +550,7 @@ router.get("/stations/:id", getStationById);
  *       500:
  *         description: Server error
  */
-router.get("/users", requireApiLogin, getUsers);
+router.get("/users", requireApiLogin, requireApiRole("admin"), getUsers);
 
 /**
  * @swagger
@@ -476,5 +620,39 @@ router.put("/users/:id", requireApiLogin, updateUserById);
  *         description: User not found
  */
 router.delete("/users/:id", requireApiLogin, deleteUserById);
+
+/**
+ * @swagger
+ * /api/login:
+ *   post:
+ *     summary: Log in
+ *     tags:
+ *       - Users
+ *     requestBody:
+ *       required: true
+ *       content:
+ *         application/json:
+ *           schema:
+ *             type: object
+ *             required:
+ *               - email
+ *               - password
+ *             properties:
+ *               email:
+ *                 type: string
+ *                 format: email
+ *               password:
+ *                 type: string
+ *     responses:
+ *       200:
+ *         description: Successful login
+ *       401:
+ *         description: Missing fields or invalid password
+ *       404:
+ *         description: User not found
+ *       500:
+ *         description: Internal server error
+ */
+router.post("/login", processApiLogin);
 
 export default router;
