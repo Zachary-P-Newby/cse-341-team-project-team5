@@ -128,7 +128,7 @@ router.get("/ticket-classes", (req, res, next) => {
  *       200:
  *         description: Paginated bookings retrieved successfully
  *       400:
- *         description: Invalid pagination or sorting parameters
+ *         description: Invalid pagination, sort, order, search, or filter parameters
  *       500:
  *         description: Unable to retrieve bookings
  */
@@ -326,6 +326,41 @@ router.delete("/bookings/:bookingId",requireApiLogin, deleteBooking);
  *           minimum: 1
  *           default: 10
  *         description: Number of trips to return per page
+ *       - in: query
+ *         name: sort
+ *         schema:
+ *           type: string
+ *           enum:
+ *             - name
+ *             - region
+ *           default: name
+ *         description: Trip field to sort by
+ *       - in: query
+ *         name: order
+ *         schema:
+ *           type: string
+ *           enum:
+ *             - asc
+ *             - desc
+ *           default: desc
+ *         description: Sort direction
+ *       - in: query
+ *         name: q
+ *         schema:
+ *           type: string
+ *           minLength: 1
+ *           maxLength: 100
+ *         description: Text to search for in trip fields
+ *       - in: query
+ *         name: region
+ *         schema:
+ *           type: string
+ *         description: Filter trips by region
+ *       - in: query
+ *         name: bestSeason
+ *         schema:
+ *           type: string
+ *         description: Filter trips by best season
  *     responses:
  *       200:
  *         description: A paginated list of trips
@@ -345,6 +380,21 @@ router.delete("/bookings/:bookingId",requireApiLogin, deleteBooking);
  *                       type: integer
  *                     limit:
  *                       type: integer
+ *                     sort:
+ *                       type: string
+ *                       enum: [name, region]
+ *                     order:
+ *                       type: string
+ *                       enum: [asc, desc]
+ *                     q:
+ *                       type: string
+ *                       nullable: true
+ *                     region:
+ *                       type: string
+ *                       nullable: true
+ *                     bestSeason:
+ *                       type: string
+ *                       nullable: true
  *                     totalTrips:
  *                       type: integer
  *                     totalPages:

@@ -99,20 +99,77 @@ const parsePositiveInteger = (value, defaultValue) => {
     return parsed;
 }
 
+ 
+
 // GET /api/trips/paginated returns a paginated list of trips
 const getAllPaginatedTrips = async (req, res) => {
     try {
+        const filter = {};
         const page = parsePositiveInteger(req.query.page, 1);
         const limit = parsePositiveInteger(req.query.limit, 10);
 
-        if(!page || !limit){
+         if(!page || !limit){
             return res.status(400).json({'error': [{field:'pagination', message: 'Page and limit must be positive integers'}]});
         }
 
+        //validate sort field
+        const validSortFields = ['name','region',];
+        if(req.query.sort && !validSortFields.includes(req.query.sort)){
+            return res.status(400).json({'error': [{field:'sort', message: `Invalid sort field. Valid fields are: ${validSortFields.join(', ')}`}]});
+        }
+        const sortField = req.query.sort || 'name';
+
+        //validate sort order
+        const validSortOrders = ['asc', 'desc'];
+        if(req.query.order && !validSortOrders.includes(req.query.order)){
+            return res.status(400).json({'error': [{field:'order', message: `Invalid sort order. Valid orders are: ${validSortOrders.join(', ')}`}]});
+        }  
+        const sortOrder = req.query.order || 'desc';
+
+        //validating search text
+        if (req.query.q !== undefined) {
+        if (typeof req.query.q !== 'string') {
+            return res.status(400).json({
+            errors: [{ field: 'q', message: 'Search text must be a single string.' }]
+            });
+        }
+        const searchText = req.query.q.trim().toLowerCase();
+
+        if (!searchText || searchText.length > 100) {
+            return res.status(400).json({
+            errors: [{ field: 'q', message: 'Search text must be between 1 and 100 characters.' }]
+            });
+        }
+
+        filter.$text = { $search: searchText };
+    
+        }
+
+        //validate filter fields
+        const alloweFilterFields = ['region', 'bestSeason'];
+
+        if(req.query.region || req.query.bestSeason){
+            if(req.query.region && !alloweFilterFields.includes('region')){
+                return res.status(400).json({
+                    errors: [{ field: 'region', message: `Invalid filter field. Valid orders are: ${alloweFilterFields.join(', ')}` }]
+                });
+            }
+
+            filter.region = req.query.region;
+            if(req.query.bestSeason && !alloweFilterFields.includes('bestSeason')){
+                return res.status(400).json({
+                    errors: [{ field: 'bestSeason', message: `Invalid filter field. Valid orders are: ${alloweFilterFields.join(', ')}` }]
+                });
+            }
+            filter.bestSeason = req.query.bestSeason;
+        }
+
         const { trips, totalTrips } = await tripModel.getAllPaginatedTrips({
-            filter: {}, 
+            filter, 
             page, 
-            limit
+            limit,
+            sortField,
+            sortOrder
         });
 
         return res.status(200).json({
@@ -120,6 +177,11 @@ const getAllPaginatedTrips = async (req, res) => {
             pagination: {
                 page,
                 limit,
+                sort: sortField,
+                order: sortOrder,
+                q: req.query.q || null,
+                region: req.query.region || null,
+                bestSeason: req.query.bestSeason || null,
                 totalTrips,
                 totalPages: Math.ceil(totalTrips / limit),
                 hasNextPage: page * limit < totalTrips,

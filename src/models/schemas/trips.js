@@ -72,6 +72,11 @@ const tripSchema = new mongoose.Schema(
   }
 );
 
+tripSchema.index({
+  name: 'text',
+  description: 'text'
+});
+
 const databaseName = process.env.MONGODB_DB_NAME || 'practice';
 const specificDb = mongoose.connection.useDb(databaseName, { useCache: true });
 const Trip = specificDb.model('Trip', tripSchema);
