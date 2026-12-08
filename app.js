@@ -32,13 +32,20 @@ app.use((req, res, next) => {
 });
 
 //set up session management
+const sessionStore = new session.MemoryStore();
+
 app.use(session({
+    store: sessionStore,
     secret: SESSION_SECRET,
     resave: false,
     saveUninitialized: false,
     rolling: true,
-    cookie: {maxAge: 60 * 60 * 1000} //session expires after 1 hour of inactivity
+    cookie: {
+        maxAge: 60 * 60 * 1000
+    }
 }));
+
+app.locals.sessionStore = sessionStore;
 
 // Make login information available to all EJS views.
 app.use((req, res, next) => {
