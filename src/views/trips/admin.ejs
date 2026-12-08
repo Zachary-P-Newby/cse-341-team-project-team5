@@ -3,6 +3,34 @@
 <section class="content trips-admin">
     <h1>Trips Administration</h1>
 
+     <form id="trips-admin-filters" role="search">
+        <label for="trips-search">
+            Search trips
+            <input type="search" id="trips-search" name="q" placeholder="Search trip name or description">
+        </label>
+
+        <label for="trips-region-filter">
+            Region
+            <select id="trips-region-filter" name="region">
+                <option value="">All regions</option>
+                <option value="central">Central</option>
+                <option value="northern">Northern</option>
+                <option value="kansai">Kansai</option>
+                <option value="hokkaido">Hokkaido</option>
+            </select>
+        </label>
+
+        <label for="trips-season-filter">
+            Best season
+            <select id="trips-season-filter" name="bestSeason">
+                <option value="">Any season</option>
+                <option value="spring">Spring</option>
+                <option value="summer">Summer</option>
+                <option value="autumn">Autumn</option>
+                <option value="winter">Winter</option>
+            </select>
+        </label>
+    </form>
     <div id="trips-admin-message" role="status"></div>
     <div id="trips-admin-list">
         <p>Loading trips...</p>
@@ -18,6 +46,7 @@
 <template id="trip-admin-card-template">
     <article class="trip-admin-card">
         <h2 data-field="name"></h2>
+        <p><strong>Description:</strong> <span data-field="description"></span></p>
         <p><strong>Region:</strong> <span data-field="region"></span></p>
         <p><strong>Route:</strong> <span data-field="start"></span> to <span data-field="end"></span></p>
         <p><strong>Duration:</strong> <span data-field="duration"></span></p>
@@ -34,7 +63,11 @@
     const nextButton = document.getElementById("trips-next-page");
     const pageInfo = document.getElementById("trips-page-info");
     const tripsPerPage = 10;
+    const searchInput = document.getElementById("trips-search");
+    const regionFilter = document.getElementById("trips-region-filter");
+    const seasonFilter = document.getElementById("trips-season-filter");
     let currentPage = 1;
+    let searchTimer;
 
     async function loadTrips(page = 1) {
         tripsMessage.textContent = "";
@@ -45,6 +78,17 @@
                 page: String(page),
                 limit: String(tripsPerPage)
             });
+
+            if (searchInput.value.trim()) {
+                params.set("q", searchInput.value.trim());
+            }
+            if (regionFilter.value) {
+                params.set("region", regionFilter.value);
+            }
+            if (seasonFilter.value) {
+                params.set("bestSeason", seasonFilter.value);
+            }
+
             const response = await fetch(`/api/trips?${params.toString()}`);
             const result = await response.json();
 
@@ -64,12 +108,13 @@
 
             if (trips.length === 0) {
                 const emptyMessage = document.createElement("p");
-                emptyMessage.textContent = "No trips found.";
+                emptyMessage.textContent = "No matching trips found.";
                 fragment.appendChild(emptyMessage);
             } else {
                 for (const trip of trips) {
                     const card = tripCardTemplate.content.cloneNode(true);
                     card.querySelector('[data-field="name"]').textContent = trip.name || "";
+                    card.querySelector('[data-field="description"]').textContent = trip.description || "";
                     card.querySelector('[data-field="region"]').textContent = trip.region || "";
                     card.querySelector('[data-field="start"]').textContent = trip.startStation || "";
                     card.querySelector('[data-field="end"]').textContent = trip.endStation || "";
@@ -106,6 +151,19 @@
             loadTrips(currentPage + 1);
         }
     });
+
+    document.getElementById("trips-admin-filters").addEventListener("submit", (event) => {
+        event.preventDefault();
+        loadTrips(1);
+    });
+
+    searchInput.addEventListener("input", () => {
+        window.clearTimeout(searchTimer);
+        searchTimer = window.setTimeout(() => loadTrips(1), 300);
+    });
+
+    regionFilter.addEventListener("change", () => loadTrips(1));
+    seasonFilter.addEventListener("change", () => loadTrips(1));
 
     loadTrips();
 </script>
