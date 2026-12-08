@@ -1,6 +1,8 @@
+
 import {
   getAllBookings as findAllBookings,
   getBookingsByEmail as findBookingsByEmail,
+  getBookingById,
   createBooking,
   updateBookingById as findAndUpdateBooking,
   deleteBookingById as removeBookingById,
@@ -337,6 +339,124 @@ export function bookingsAdminPage(req, res) {
     filters,
   });
 }
+
+export async function getBookingByIdController(req, res) {
+  try {
+    const booking = await getBookingById(req.params.bookingId);
+
+    if (!booking) {
+      return res.status(404).json({
+        message: "Booking not found."
+      });
+    }
+
+    const isAdmin = req.user?.role === "admin";
+    const email = req.user?.email;
+
+    const ownsBooking = booking.passengers?.some(
+      passenger => passenger.email === email
+    );
+
+    if (!isAdmin && !ownsBooking) {
+      return res.status(404).json({
+        message: "Booking not found or not accessible to this user."
+      });
+    }
+
+    return res.status(200).json(booking);
+
+  } catch (error) {
+    console.error("Error retrieving booking:", error);
+
+    return res.status(500).json({
+      message: "Unable to retrieve booking."
+    });
+  }
+}
+
+
+export async function createBookingController(req, res) {
+  try {
+    const {
+      scheduleId,
+      tripId,
+      ticketClass,
+      selectedDay,
+      passengers
+    } = req.body;
+
+    if (
+      !scheduleId ||
+      !tripId ||
+      !ticketClass ||
+      !Array.isArray(passengers) ||
+      passengers.length === 0
+    ) {
+      return res.status(400).json({
+        message: "Valid booking information is required."
+      });
+    }
+
+    const db = getDb();
+
+    const schedule = await db.collection("schedules").findOne({
+      id: Number(scheduleId),
+      tripId
+    });
+
+    const trip = await db.collection("trips").findOne({
+      id: tripId
+    });
+
+    const validTicketClass = await db.collection("ticketClasses").findOne({
+      class: ticketClass
+    });
+
+    if (!schedule || !trip || !validTicketClass) {
+      return res.status(400).json({
+        message: "Invalid trip, schedule or ticket class."
+      });
+    }
+
+    const isAdmin = req.user?.role === "admin";
+    const email = req.user?.email;
+
+    if (!isAdmin && !email) {
+      return res.status(403).json({
+        message: "Booking ownership could not be verified."
+      });
+    }
+
+    if (!isAdmin && !passengers.some(
+      passenger => passenger.email === email
+    )) {
+      return res.status(403).json({
+        message: "You can only create bookings for yourself."
+      });
+    }
+
+    const booking = await createBooking({
+      id: generateBookingCode(),
+      createdAt: new Date(),
+      scheduleId: String(scheduleId),
+      tripId,
+      ticketClass,
+      selectedDay,
+      passengers
+    });
+
+    return res.status(201).json(booking);
+
+  } catch (error) {
+    console.error("Error creating booking:", error);
+
+    return res.status(500).json({
+      message: "Unable to create booking."
+    });
+  }
+}
+
+
 
 export {
   getAllBookings,
