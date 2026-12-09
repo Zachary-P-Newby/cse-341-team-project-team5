@@ -126,42 +126,49 @@ const getAllPaginatedTrips = async (req, res) => {
         }  
         const sortOrder = req.query.order || 'desc';
 
-        //validating search text
-        if (req.query.q !== undefined) {
-        if (typeof req.query.q !== 'string') {
-            return res.status(400).json({
-            errors: [{ field: 'q', message: 'Search text must be a single string.' }]
-            });
-        }
-        const searchText = req.query.q.trim().toLowerCase();
+        if(req.query.q !== undefined || req.query.region !== undefined || req.query.bestSeason !== undefined){
 
-        if (!searchText || searchText.length > 100) {
-            return res.status(400).json({
-            errors: [{ field: 'q', message: 'Search text must be between 1 and 100 characters.' }]
-            });
-        }
+            //validating search text
+            if (req.query.q !== undefined) {
+                if(typeof req.query.q !== 'string') {
+                    return res.status(400).json({
+                    errors: [{ field: 'q', message: 'Search text must be a single string.' }]
+                    });
+                }
+                const searchText = req.query.q.trim();
 
-        filter.$text = { $search: searchText };
-    
-        }
+                if (!searchText || searchText.length > 100) {
+                    return res.status(400).json({
+                    errors: [{ field: 'q', message: 'Search text must be between 1 and 100 characters.' }]
+                    });
+                }
 
-        //validate filter fields
-        const alloweFilterFields = ['region', 'bestSeason'];
-
-        if(req.query.region || req.query.bestSeason){
-            if(req.query.region && !alloweFilterFields.includes('region')){
-                return res.status(400).json({
-                    errors: [{ field: 'region', message: `Invalid filter field. Valid orders are: ${alloweFilterFields.join(', ')}` }]
-                });
+                filter.$text = { $search: searchText };
+        
             }
 
-            filter.region = req.query.region;
-            if(req.query.bestSeason && !alloweFilterFields.includes('bestSeason')){
-                return res.status(400).json({
-                    errors: [{ field: 'bestSeason', message: `Invalid filter field. Valid orders are: ${alloweFilterFields.join(', ')}` }]
-                });
+            //validate filter fields
+            const allowedRegions = ['hokkaido','kansai','central','northern'];
+            const allowedBestSeasons = ['winter','spring','autumn','summer'];
+
+        
+            if(req.query.region !== undefined){
+                if(typeof req.query.region !== 'string' || !allowedRegions.includes(req.query.region)){
+                    return res.status(400).json({
+                        errors: [{ field: 'region', message: `Invalid region. Valid regions are: ${allowedRegions.join(', ')}` }]
+                    });
+                }
+                filter.region = req.query.region;
             }
-            filter.bestSeason = req.query.bestSeason;
+
+            if(req.query.bestSeason !== undefined){
+                if(typeof req.query.bestSeason !== 'string' || !allowedBestSeasons.includes(req.query.bestSeason)){
+                    return res.status(400).json({
+                        errors: [{ field: 'bestSeason', message: `Invalid season. Valid seasons are: ${allowedBestSeasons.join(', ')}` }]
+                    });
+                }
+                filter.bestSeason = req.query.bestSeason;
+            }
         }
 
         const { trips, totalTrips } = await tripModel.getAllPaginatedTrips({
@@ -174,14 +181,16 @@ const getAllPaginatedTrips = async (req, res) => {
 
         return res.status(200).json({
             data: trips, 
+            query:{
+                "search": req.query.q || null,
+                "region": req.query.region || null,
+                "bestSeason": req.query.bestSeason || null
+            },
             pagination: {
                 page,
                 limit,
                 sort: sortField,
                 order: sortOrder,
-                q: req.query.q || null,
-                region: req.query.region || null,
-                bestSeason: req.query.bestSeason || null,
                 totalTrips,
                 totalPages: Math.ceil(totalTrips / limit),
                 hasNextPage: page * limit < totalTrips,
