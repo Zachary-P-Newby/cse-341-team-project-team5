@@ -3,7 +3,7 @@ import { MongoMemoryServer } from 'mongodb-memory-server';
 const setup = async (project) => {
   const mongoServer = await MongoMemoryServer.create({
     instance: {
-    launchTimeout: 120000
+    launchTimeout: 300000
     }
   });
 
