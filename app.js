@@ -6,11 +6,9 @@ import globalMiddleware from './src/middleware/global.js';
 import routes from './src/routes/router.js'
 import swaggerUi from 'swagger-ui-express';
 import swaggerDocument from './swagger.json' with { type: 'json' };
-import mongoose from 'mongoose';
 import session from 'express-session';
 import { loadSessionUser } from './src/middleware/auth.js';
 import flash from './src/middleware/flash.js';
-import { connectToMongoose } from './src/db/connect.js';
 
 const SESSION_SECRET = process.env.SESSION_SECRET;
 
@@ -34,13 +32,20 @@ app.use((req, res, next) => {
 });
 
 //set up session management
+const sessionStore = new session.MemoryStore();
+
 app.use(session({
+    store: sessionStore,
     secret: SESSION_SECRET,
     resave: false,
     saveUninitialized: false,
     rolling: true,
-    cookie: {maxAge: 60 * 60 * 1000} //session expires after 1 hour of inactivity
+    cookie: {
+        maxAge: 60 * 60 * 1000
+    }
 }));
+
+app.locals.sessionStore = sessionStore;
 
 // Make login information available to all EJS views.
 app.use((req, res, next) => {
@@ -83,16 +88,6 @@ app.use(express.urlencoded({ extended: true, limit: '10mb' }));
 
 app.use(globalMiddleware);
 app.use('/', routes);
-
-
-// Connect mongoose to use mongoose schemas.
-try {
-  await connectToMongoose();
-  console.log('Connected to MongoDB');
-  app.listen(3000, () => console.log('Server running on port 3000'));
-} catch (err) {
-  console.error('Database connection error:', err);
-}
 
 
 // Catch requests that did not match a route.

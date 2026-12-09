@@ -45,6 +45,13 @@ const hookTrainsCatalog = () => {
     const nextBtn = document.getElementById('next-page-btn');
     const pageIndicator = document.getElementById('page-indicator');
 
+    const controlsForm = document.getElementById('trains-controls-form');
+    const searchInput = document.getElementById('trains-search');
+    const typeSelect = document.getElementById('trains-type-filter');
+    const powerSelect = document.getElementById('trains-power-filter');
+    const sortSelect = document.getElementById('trains-sort');
+    const resetBtn = document.getElementById('trains-reset-btn');
+
     if (!listEl || !templateEl) {
         return;
     }
@@ -82,6 +89,18 @@ const hookTrainsCatalog = () => {
 
         try {
             const params = new URLSearchParams({ page, limit });
+
+            const search = searchInput ? searchInput.value.trim() : '';
+            const type = typeSelect ? typeSelect.value.trim() : '';
+            const powerSource = powerSelect ? powerSelect.value.trim() : '';
+            const sort = sortSelect ? sortSelect.value.trim() : 'name';
+
+            if (search) params.set('search', search);
+            if (type) params.set('type', type);
+            if (powerSource) params.set('powerSource', powerSource);
+            if (sort) params.set('sort', sort);
+
+
             const response = await fetch(`/api/trains?${params.toString()}`);
             if (!response.ok) {
                 throw new Error(`Failed to load trains (${response.status})`);
@@ -136,6 +155,36 @@ const hookTrainsCatalog = () => {
             if (loadingEl) loadingEl.hidden = true;
         }
     };
+
+
+    if (controlsForm) {
+        controlsForm.addEventListener('submit', (event) => {
+            event.preventDefault();
+            loadTrains(1);
+        });
+    }
+
+    if (typeSelect) {
+        typeSelect.addEventListener('change', () => loadTrains(1));
+    }
+
+    if (powerSelect) {
+        powerSelect.addEventListener('change', () => loadTrains(1));
+    }
+
+    if (sortSelect) {
+        sortSelect.addEventListener('change', () => loadTrains(1));
+    }
+
+    if (resetBtn) {
+        resetBtn.addEventListener('click', () => {
+            if (searchInput) searchInput.value = '';
+            if (typeSelect) typeSelect.value = '';
+            if (powerSelect) powerSelect.value = '';
+            if (sortSelect) sortSelect.value = 'name';
+            loadTrains(1);
+        });
+    }
 
     if (prevBtn) {
         prevBtn.addEventListener('click', () => {
