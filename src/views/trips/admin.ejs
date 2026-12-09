@@ -1,0 +1,113 @@
+<%- include('../partials/header') %>
+
+<section class="content trips-admin">
+    <h1>Trips Administration</h1>
+
+    <div id="trips-admin-message" role="status"></div>
+    <div id="trips-admin-list">
+        <p>Loading trips...</p>
+    </div>
+
+    <nav class="pagination-controls" aria-label="Trips pagination">
+        <button type="button" id="trips-prev-page" disabled>Previous</button>
+        <span id="trips-page-info">Page 1 of 1</span>
+        <button type="button" id="trips-next-page" disabled>Next</button>
+    </nav>
+</section>
+
+<template id="trip-admin-card-template">
+    <article class="trip-admin-card">
+        <h2 data-field="name"></h2>
+        <p><strong>Region:</strong> <span data-field="region"></span></p>
+        <p><strong>Route:</strong> <span data-field="start"></span> to <span data-field="end"></span></p>
+        <p><strong>Duration:</strong> <span data-field="duration"></span></p>
+        <p><strong>Distance:</strong> <span data-field="distance"></span> km</p>
+        <p><strong>Best Season:</strong> <span data-field="season"></span></p>
+    </article>
+</template>
+
+<script>
+    const tripsList = document.getElementById("trips-admin-list");
+    const tripsMessage = document.getElementById("trips-admin-message");
+    const tripCardTemplate = document.getElementById("trip-admin-card-template");
+    const previousButton = document.getElementById("trips-prev-page");
+    const nextButton = document.getElementById("trips-next-page");
+    const pageInfo = document.getElementById("trips-page-info");
+    const tripsPerPage = 10;
+    let currentPage = 1;
+
+    async function loadTrips(page = 1) {
+        tripsMessage.textContent = "";
+        tripsList.replaceChildren();
+
+        try {
+            const params = new URLSearchParams({
+                page: String(page),
+                limit: String(tripsPerPage)
+            });
+            const response = await fetch(`/api/trips?${params.toString()}`);
+            const result = await response.json();
+
+            if (!response.ok) {
+                throw new Error("Unable to retrieve trips");
+            }
+
+            const trips = result.data || [];
+            const pagination = result.pagination || {
+                page,
+                totalPages: 1,
+                hasPrevPage: false,
+                hasNextPage: false
+            };
+
+            const fragment = document.createDocumentFragment();
+
+            if (trips.length === 0) {
+                const emptyMessage = document.createElement("p");
+                emptyMessage.textContent = "No trips found.";
+                fragment.appendChild(emptyMessage);
+            } else {
+                for (const trip of trips) {
+                    const card = tripCardTemplate.content.cloneNode(true);
+                    card.querySelector('[data-field="name"]').textContent = trip.name || "";
+                    card.querySelector('[data-field="region"]').textContent = trip.region || "";
+                    card.querySelector('[data-field="start"]').textContent = trip.startStation || "";
+                    card.querySelector('[data-field="end"]').textContent = trip.endStation || "";
+                    card.querySelector('[data-field="duration"]').textContent = trip.duration || "";
+                    card.querySelector('[data-field="distance"]').textContent = trip.distance ?? "";
+                    card.querySelector('[data-field="season"]').textContent = trip.bestSeason || "";
+                    fragment.appendChild(card);
+                }
+            }
+
+            tripsList.replaceChildren(fragment);
+
+            currentPage = pagination.page;
+            const totalPages = Math.max(1, pagination.totalPages || 1);
+            pageInfo.textContent = `Page ${currentPage} of ${totalPages}`;
+            previousButton.disabled = !pagination.hasPrevPage;
+            nextButton.disabled = !pagination.hasNextPage;
+        } catch (error) {
+            tripsMessage.textContent = error.message;
+            tripsMessage.style.color = "red";
+            previousButton.disabled = true;
+            nextButton.disabled = true;
+        }
+    }
+
+    previousButton.addEventListener("click", () => {
+        if (!previousButton.disabled && currentPage > 1) {
+            loadTrips(currentPage - 1);
+        }
+    });
+
+    nextButton.addEventListener("click", () => {
+        if (!nextButton.disabled) {
+            loadTrips(currentPage + 1);
+        }
+    });
+
+    loadTrips();
+</script>
+
+<%- include('../partials/footer') %>

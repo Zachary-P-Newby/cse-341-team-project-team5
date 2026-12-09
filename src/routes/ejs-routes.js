@@ -71,6 +71,15 @@ router.get(
   }
 );
 
+router.get('/trips-admin', requirePageLogin, requirePageRole('admin'), (req, res) => {
+  res.render('trips/admin', {
+    title: 'Trips Administration',
+    user: req.user || req.session?.user,
+  });
+});
+
+// Rail trips
+router.use('/trips', railTripsRouter);
 // Booking administration page
 router.get(
   "/booking",

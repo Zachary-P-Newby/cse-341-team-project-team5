@@ -5,7 +5,7 @@ import { getStationById } from '../models/stations.js';
 
 
 // get /api/trips returns as a json array
-const getAllTrips = async (req, res) => {
+/*const getAllTrips = async (req, res) => {
     try {
         const trips = await tripModel.getAllTrips();
         return res.status(200).json(trips);
@@ -13,7 +13,7 @@ const getAllTrips = async (req, res) => {
         console.error('Error fetching all trips:', error);
         return res.status(500).json({ message: 'Internal server error' });
     }
-};
+};*/
 
 // GET /api/trips/:id returns a json object
 const getTripById = async (req, res) => {
@@ -80,4 +80,66 @@ const renderTripsListPage = (req, res) => {
     });
 };
 
-export { getAllTrips, getTripById, renderTripDetailsPage, renderTripsListPage}
+
+//working on pagination and sorting
+
+//Check if the value is a positive integer, if not return null, if undefined return defaultValue
+const parsePositiveInteger = (value, defaultValue) => {
+
+    if(value === undefined){
+        return defaultValue;
+    }
+
+    const parsed = Number(value);
+
+    if(!Number.isInteger(parsed) || parsed < 1){
+        return null;
+    }
+
+    return parsed;
+}
+
+// GET /api/trips/paginated returns a paginated list of trips
+const getAllPaginatedTrips = async (req, res) => {
+    try {
+        const page = parsePositiveInteger(req.query.page, 1);
+        const limit = parsePositiveInteger(req.query.limit, 10);
+
+        if(!page || !limit){
+            return res.status(400).json({'error': [{field:'pagination', message: 'Page and limit must be positive integers'}]});
+        }
+
+        const { trips, totalTrips } = await tripModel.getAllPaginatedTrips({
+            filter: {}, 
+            page, 
+            limit
+        });
+
+        return res.status(200).json({
+            data: trips, 
+            pagination: {
+                page,
+                limit,
+                totalTrips,
+                totalPages: Math.ceil(totalTrips / limit),
+                hasNextPage: page * limit < totalTrips,
+                hasPrevPage: page > 1
+            }
+        });
+
+    } catch (error) {
+        console.error('Error fetching paginated trips:', error);
+        return res.status(500).json({ message: 'Internal server error' });
+    }
+
+
+}
+
+
+
+
+
+
+
+
+export {getTripById, renderTripDetailsPage, renderTripsListPage, getAllPaginatedTrips };
