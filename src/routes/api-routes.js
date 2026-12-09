@@ -11,6 +11,8 @@ import { requireApiLogin } from "../middleware/auth.js";
 
 import {
   getPaginatedBookingsController,
+  getBookingByIdController,
+  createBookingController,
   updateBooking,
   deleteBooking,
 } from "../controllers/bookings.js";
@@ -143,6 +145,17 @@ router.get(
   getPaginatedBookingsController
 );
 
+router.post(
+  "/bookings",
+  requireApiLogin,
+  createBookingController
+);
+
+router.get(
+  "/bookings/:bookingId",
+  requireApiLogin,
+  getBookingByIdController
+);
 /**
  * @swagger
  * /api/bookings/{bookingId}:
