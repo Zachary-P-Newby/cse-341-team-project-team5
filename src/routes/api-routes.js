@@ -145,12 +145,79 @@ router.get(
   getPaginatedBookingsController
 );
 
+/**
+ * @swagger
+ * /api/bookings:
+ *   post:
+ *     summary: Create a booking
+ *     tags:
+ *       - Bookings
+ *     security:
+ *       - cookieAuth: []
+ *     requestBody:
+ *       required: true
+ *       content:
+ *         application/json:
+ *           schema:
+ *             type: object
+ *             required:
+ *               - scheduleId
+ *               - tripId
+ *               - ticketClass
+ *               - passengers
+ *             properties:
+ *               scheduleId:
+ *                 type: integer
+ *               tripId:
+ *                 type: string
+ *               ticketClass:
+ *                 type: string
+ *                 enum: [standard, premium, first]
+ *               selectedDay:
+ *                 type: string
+ *               passengers:
+ *                 type: array
+ *                 items:
+ *                   type: object
+ *     responses:
+ *       201:
+ *         description: Booking created
+ *       400:
+ *         description: Invalid booking information
+ *       401:
+ *         description: Authentication required
+ *       403:
+ *         description: Booking ownership could not be verified
+ */
 router.post(
   "/bookings",
   requireApiLogin,
   createBookingController
 );
 
+/**
+ * @swagger
+ * /api/bookings/{bookingId}:
+ *   get:
+ *     summary: Retrieve one booking
+ *     tags:
+ *       - Bookings
+ *     security:
+ *       - cookieAuth: []
+ *     parameters:
+ *       - in: path
+ *         name: bookingId
+ *         required: true
+ *         schema:
+ *           type: string
+ *     responses:
+ *       200:
+ *         description: Booking retrieved
+ *       401:
+ *         description: Authentication required
+ *       404:
+ *         description: Booking not found or inaccessible
+ */
 router.get(
   "/bookings/:bookingId",
   requireApiLogin,
